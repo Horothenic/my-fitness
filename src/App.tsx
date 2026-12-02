@@ -18,12 +18,14 @@ import {
 } from "./drive"
 import { CheckIcon, PlusIcon, SettingsIcon } from "./Icons"
 import {
+  keepEmptyFitness,
   loadDefaultMinutes,
   loadDriveBase,
   loadDriveFile,
   loadEntries,
   loadExercises,
   loadSource,
+  rememberEmptyFitness,
   saveDefaultMinutes,
   saveDriveBase,
   saveDriveFile,
@@ -67,8 +69,11 @@ const toolbarShort = formatShortToolbarDate(new Date())
 function bootstrapExercises(): Exercise[] {
   const stored = loadExercises()
   if (stored.length > 0) return stored
+  // Cleared on purpose, or Drive source — never reseed the demo.
+  if (keepEmptyFitness() || loadSource() === "drive") return []
   const sample = sampleExercises()
   saveExercises(sample)
+  rememberEmptyFitness(false)
   return sample
 }
 
@@ -78,6 +83,7 @@ function bootstrapEntries(exercises: Exercise[]): Entry[] {
     saveEntries(stored)
     return stored
   }
+  if (exercises.length === 0 || keepEmptyFitness() || loadSource() === "drive") return []
   const sample = pruneOldEntries(sampleEntries(exercises))
   saveEntries(sample)
   return sample
@@ -125,6 +131,8 @@ export function App() {
 
   useEffect(() => {
     saveExercises(exercises)
+    rememberEmptyFitness(exercises.length === 0)
+    if (exercises.length === 0 && entries.length > 0) setEntries([])
   }, [exercises])
 
   useEffect(() => {
@@ -142,6 +150,7 @@ export function App() {
 
   function applyDocument(doc: FitnessDocument) {
     skipNextUpload.current = true
+    rememberEmptyFitness(doc.exercises.length === 0)
     setExercises(doc.exercises)
     setEntries(pruneOldEntries(doc.entries))
     setDefaultMinutes(doc.defaultMinutes)
@@ -299,6 +308,7 @@ export function App() {
       if (connectGen.current !== gen) return
       // First Drive login starts clean — do not upload the browser sample demo.
       const doc = { ...emptyFitnessDocument(), defaultMinutes }
+      rememberEmptyFitness(true)
       const sync = await openDriveFitness(token, doc, driveFileRef.current, null)
       if (connectGen.current !== gen) return
       sourceRef.current = "drive"
@@ -573,6 +583,7 @@ export function App() {
           onSignOut={signOutDrive}
           onResetSample={() => {
             const next = sampleExercises()
+            rememberEmptyFitness(false)
             setExercises(next)
             setEntries(pruneOldEntries(sampleEntries(next)))
             setSelectedId(null)
