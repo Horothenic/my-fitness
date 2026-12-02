@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { fitnessDocumentFromState, serializeFitness, type FitnessDocument } from "./document"
+import { emptyFitnessDocument, fitnessDocumentFromState, serializeFitness, type FitnessDocument } from "./document"
 import {
   claimDriveSessionFromUrl,
   clearDriveToken,
@@ -164,6 +164,7 @@ export function App() {
       conflictRef.current = false
       pendingDriveDoc.current = null
       setDriveBanner(null)
+      applyDocument(browserDoc)
       saveDriveSynced(browserDoc, sync.link, sync.base)
       return
     }
@@ -296,13 +297,15 @@ export function App() {
     try {
       const token = await requestDriveToken("select_account")
       if (connectGen.current !== gen) return
-      const doc = fitnessDocumentFromState({ exercises, entries, defaultMinutes })
-      const sync = await openDriveFitness(token, doc, driveFileRef.current, driveBaseRef.current)
+      // First Drive login starts clean — do not upload the browser sample demo.
+      const doc = { ...emptyFitnessDocument(), defaultMinutes }
+      const sync = await openDriveFitness(token, doc, driveFileRef.current, null)
       if (connectGen.current !== gen) return
       sourceRef.current = "drive"
       setSource("drive")
       saveSource("drive")
       applyDriveSync(sync, doc)
+      setSelectedId(null)
       setSettingsOpen(false)
     } catch (error) {
       if (!driveSignInCancelled(error)) {
