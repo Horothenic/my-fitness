@@ -16,7 +16,7 @@ import {
   uploadDriveFile,
   type DriveSync,
 } from "./drive"
-import { CheckIcon, CloseIcon, PlusIcon, SettingsIcon } from "./Icons"
+import { CheckIcon, PlusIcon, SettingsIcon } from "./Icons"
 import {
   loadDefaultMinutes,
   loadDriveBase,
@@ -55,6 +55,7 @@ import {
   type Weekday,
 } from "./model"
 import { ColorDialog } from "./Pickers"
+import { usePopupExit } from "./popupExit"
 import { sampleEntries, sampleExercises } from "./sample"
 import { Settings } from "./Settings"
 import { rememberTheme, storedTheme, type ThemeName } from "./theme"
@@ -100,6 +101,8 @@ export function App() {
   const [adding, setAdding] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [logging, setLogging] = useState<{ exercise: Exercise; date: string } | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<Exercise | null>(null)
+  const deletePopup = usePopupExit(() => setPendingDelete(null))
 
   const sourceRef = useRef(source)
   const driveFileRef = useRef<StoredDriveFile | null>(loadDriveFile())
@@ -377,6 +380,15 @@ export function App() {
     })
   }
 
+  function confirmDeleteExercise() {
+    const exercise = pendingDelete
+    if (!exercise) return
+    setExercises((current) => current.filter((item) => item.id !== exercise.id))
+    setEntries((current) => current.filter((entry) => entry.exerciseId !== exercise.id))
+    setSelectedId((current) => (current === exercise.id ? null : current))
+    deletePopup.finish()
+  }
+
   return (
     <div className="app" data-pane={pane}>
       <header className="toolbar">
@@ -510,6 +522,7 @@ export function App() {
             selected={selected}
             defaultMinutes={defaultMinutes}
             onSelect={setSelectedId}
+            onDelete={(exercise) => setPendingDelete(exercise)}
           />
         </section>
       </div>
@@ -567,7 +580,7 @@ export function App() {
       )}
 
       {adding && (
-        <AddExerciseSheet
+        <AddExerciseDialog
           defaultColor={nextExerciseColor(exercises)}
           onClose={() => setAdding(false)}
           onSave={(exercise) => {
@@ -578,7 +591,7 @@ export function App() {
       )}
 
       {logging && (
-        <LogSheet
+        <LogDialog
           exercise={logging.exercise}
           date={logging.date}
           defaultMinutes={defaultMinutes}
@@ -590,11 +603,37 @@ export function App() {
           }}
         />
       )}
+
+      {pendingDelete && (
+        <div className={deletePopup.leaving ? "picker leaving" : "picker"} onMouseDown={deletePopup.finish}>
+          <div
+            className={deletePopup.leaving ? "picker-card leaving" : "picker-card"}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-exercise-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <h2 id="delete-exercise-title">Delete this exercise?</h2>
+            <p className="delete-detail">{pendingDelete.name} and its history go away.</p>
+            <div className="picker-actions">
+              <span />
+              <div className="picker-actions-right">
+                <button type="button" className="menu-btn" onClick={deletePopup.finish} autoFocus>
+                  Cancel
+                </button>
+                <button type="button" className="text-danger" onClick={confirmDeleteExercise}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
-function LogSheet({
+function LogDialog({
   exercise,
   date,
   defaultMinutes,
@@ -611,6 +650,17 @@ function LogSheet({
 }) {
   const [repsText, setRepsText] = useState(existing ? String(existing.reps) : "")
   const [minText, setMinText] = useState(String(existing?.minutes ?? defaultMinutes))
+  const popup = usePopupExit(onClose)
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      event.stopImmediatePropagation()
+      popup.finish()
+    }
+    document.addEventListener("keydown", onKey, true)
+    return () => document.removeEventListener("keydown", onKey, true)
+  }, [popup.finish])
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -621,17 +671,18 @@ function LogSheet({
   }
 
   return (
-    <div className="sheet-scrim" onMouseDown={onClose}>
-      <form className="sheet" onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
-        <div className="sheet-handle" />
-        <div className="sheet-head">
-          <div className="log-title">
-            <span className="marker wide" style={{ background: exercise.color }} aria-hidden="true" />
-            <h3>{exercise.name}</h3>
-          </div>
-          <button type="button" className="icon-close" aria-label="Close" onClick={onClose}>
-            <CloseIcon />
-          </button>
+    <div className={popup.leaving ? "picker leaving" : "picker"} onMouseDown={popup.finish}>
+      <form
+        className={popup.leaving ? "picker-card form-card leaving" : "picker-card form-card"}
+        role="dialog"
+        aria-modal="true"
+        aria-label={exercise.name}
+        onSubmit={submit}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="log-title">
+          <span className="marker wide" style={{ background: exercise.color }} aria-hidden="true" />
+          <h2>{exercise.name}</h2>
         </div>
         <p className="lead">
           {date === today ? "Today" : date} · numbers update Progress right away.
@@ -652,13 +703,16 @@ function LogSheet({
             <input inputMode="numeric" value={minText} onChange={(event) => setMinText(event.target.value)} />
           </label>
         </div>
-        <div className="sheet-actions">
-          <button type="button" className="btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn primary" disabled={parsePositiveInt(repsText) === null}>
-            Save
-          </button>
+        <div className="picker-actions">
+          <span />
+          <div className="picker-actions-right">
+            <button type="button" className="menu-btn" onClick={popup.finish}>
+              Cancel
+            </button>
+            <button type="submit" className="save-btn" disabled={parsePositiveInt(repsText) === null}>
+              Save
+            </button>
+          </div>
         </div>
       </form>
     </div>
@@ -671,12 +725,14 @@ function ProgressPane({
   selected,
   defaultMinutes,
   onSelect,
+  onDelete,
 }: {
   exercises: Exercise[]
   entries: Entry[]
   selected: Exercise | null
   defaultMinutes: number
   onSelect: (id: string) => void
+  onDelete: (exercise: Exercise) => void
 }) {
   const exercise = selected ?? exercises[0] ?? null
   const stats = exercise ? targetsFromLastMonth(entries, exercise.id) : null
@@ -820,12 +876,16 @@ function ProgressPane({
             </li>
           ))}
         </ul>
+
+        <button type="button" className="danger-btn" onClick={() => onDelete(exercise)}>
+          Delete exercise
+        </button>
       </div>
     </>
   )
 }
 
-function AddExerciseSheet({
+function AddExerciseDialog({
   defaultColor,
   onClose,
   onSave,
@@ -838,6 +898,17 @@ function AddExerciseSheet({
   const [color, setColor] = useState(defaultColor)
   const [days, setDays] = useState<Weekday[]>([])
   const [pickingColor, setPickingColor] = useState(false)
+  const popup = usePopupExit(onClose)
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      event.stopImmediatePropagation()
+      popup.finish()
+    }
+    document.addEventListener("keydown", onKey, true)
+    return () => document.removeEventListener("keydown", onKey, true)
+  }, [popup.finish])
 
   function toggleDay(day: Weekday) {
     setDays((current) => (current.includes(day) ? current.filter((item) => item !== day) : [...current, day].sort()))
@@ -851,15 +922,16 @@ function AddExerciseSheet({
   }
 
   return (
-    <div className="sheet-scrim" onMouseDown={onClose}>
-      <form className="sheet" onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
-        <div className="sheet-handle" />
-        <div className="sheet-head">
-          <h3>Add exercise</h3>
-          <button type="button" className="icon-close" aria-label="Close" onClick={onClose}>
-            <CloseIcon />
-          </button>
-        </div>
+    <div className={popup.leaving ? "picker leaving" : "picker"} onMouseDown={popup.finish}>
+      <form
+        className={popup.leaving ? "picker-card form-card leaving" : "picker-card form-card"}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-exercise-title"
+        onSubmit={submit}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <h2 id="add-exercise-title">Add exercise</h2>
         <p className="lead">Color line like My List todos. Pick one or more weekdays.</p>
 
         <label className="field">
@@ -889,13 +961,16 @@ function AddExerciseSheet({
           </div>
         </div>
 
-        <div className="sheet-actions">
-          <button type="button" className="btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn primary" disabled={!name.trim() || days.length === 0}>
-            Save
-          </button>
+        <div className="picker-actions">
+          <span />
+          <div className="picker-actions-right">
+            <button type="button" className="menu-btn" onClick={popup.finish}>
+              Cancel
+            </button>
+            <button type="submit" className="save-btn" disabled={!name.trim() || days.length === 0}>
+              Save
+            </button>
+          </div>
         </div>
       </form>
 
