@@ -7,6 +7,7 @@ const MINUTES_KEY = "my-fitness-default-minutes"
 const SOURCE_KEY = "my-fitness-source"
 const DRIVE_FILE_KEY = "my-fitness-drive-file"
 const DRIVE_BASE_KEY = "my-fitness-drive-base"
+const KEEP_EMPTY_KEY = "my-fitness-keep-empty"
 
 export type SourceId = "browser" | "drive"
 export type StoredDriveFile = { id: string; name: string }
@@ -81,6 +82,23 @@ export function loadSource(): SourceId {
 export function saveSource(source: SourceId) {
   try {
     localStorage.setItem(SOURCE_KEY, source)
+  } catch {
+    /* private window */
+  }
+}
+
+export function keepEmptyFitness(): boolean {
+  try {
+    return localStorage.getItem(KEEP_EMPTY_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+export function rememberEmptyFitness(empty: boolean) {
+  try {
+    if (empty) localStorage.setItem(KEEP_EMPTY_KEY, "1")
+    else localStorage.removeItem(KEEP_EMPTY_KEY)
   } catch {
     /* private window */
   }
