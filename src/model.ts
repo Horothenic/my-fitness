@@ -29,10 +29,42 @@ export const EXERCISE_COLORS = [
   "#39D0D0",
   "#F69D50",
   "#8B949E",
+  "#6CB6FF",
+  "#B083F0",
+  "#DB61A2",
+  "#3FB950",
 ] as const
 
 export function newId(): string {
   return crypto.randomUUID()
+}
+
+/** Pleasant mid-sat color for markers / the color wheel — not neon, not muddy. */
+export function randomNiceColor(avoid: Iterable<string> = []): string {
+  const used = new Set(avoid)
+  const free = EXERCISE_COLORS.filter((color) => !used.has(color))
+  if (free.length > 0) return free[Math.floor(Math.random() * free.length)]
+  const h = Math.floor(Math.random() * 360)
+  const s = 0.48 + Math.random() * 0.32
+  const v = 0.68 + Math.random() * 0.22
+  return hsvToHex(h, s, v)
+}
+
+function hsvToHex(h: number, s: number, v: number): string {
+  const c = v * s
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
+  const m = v - c
+  let r = 0
+  let g = 0
+  let b = 0
+  if (h < 60) [r, g, b] = [c, x, 0]
+  else if (h < 120) [r, g, b] = [x, c, 0]
+  else if (h < 180) [r, g, b] = [0, c, x]
+  else if (h < 240) [r, g, b] = [0, x, c]
+  else if (h < 300) [r, g, b] = [x, 0, c]
+  else [r, g, b] = [c, 0, x]
+  const toHex = (n: number) => Math.round((n + m) * 255).toString(16).padStart(2, "0")
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase()
 }
 
 export function isoDate(date: Date): string {
@@ -84,10 +116,7 @@ export function weekDates(aroundIso: string): string[] {
 }
 
 export function nextExerciseColor(exercises: Exercise[]): string {
-  const used = new Set(exercises.map((exercise) => exercise.color))
-  const free = EXERCISE_COLORS.find((color) => !used.has(color))
-  if (free) return free
-  return EXERCISE_COLORS[exercises.length % EXERCISE_COLORS.length]
+  return randomNiceColor(exercises.map((exercise) => exercise.color))
 }
 
 export function monthPrefix(date = new Date()): string {
