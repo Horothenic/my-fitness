@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Fitness — logo sizes</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px;
+    background: #e7eaee;
+    color: #1F2328;
+    font: 14px/1.3 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  h1 { margin: 0 0 6px; font-size: 16px; }
+  p { margin: 0 0 18px; color: #59636E; font-size: 13px; }
+  .row { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+  .label { width: 88px; font-weight: 600; font-size: 14px; }
+  .now { color: #0969DA; font-size: 12px; font-weight: 600; }
+  .bar {
+    width: 520px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    background: #24292F;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    color: #E6EDF3;
+  }
+  .name { font-weight: 600; font-size: 14px; }
+  .vdiv { width: 1px; height: 20px; background: #373E47; }
+  .date { color: #9DA7B3; font-size: 13px; }
+  .ok {
+    margin-top: 8px;
+    padding: 12px 14px;
+    background: #dafbe1;
+    border: 1px solid #4ac26b;
+    border-radius: 8px;
+    color: #1a7f37;
+    font-size: 13px;
+    max-width: 640px;
+  }
+</style>
+</head>
+<body>
+  <h1>Top-left icon size</h1>
+  <p>Approved glyph: <strong>B — Compact dumbbell</strong>. Family toolbar size is 22 px.</p>
+
+  <div class="row">
+    <div class="label">16 px</div>
+    <div class="bar"><svg width="16" height="16" viewBox="29 23 62 76"><use href="#mark"/></svg><span class="name">My Fitness</span><span class="vdiv"></span><span class="date">Wednesday, Dec 2</span></div>
+  </div>
+  <div class="row">
+    <div class="label">18 px</div>
+    <div class="bar"><svg width="18" height="18" viewBox="29 23 62 76"><use href="#mark"/></svg><span class="name">My Fitness</span><span class="vdiv"></span><span class="date">Wednesday, Dec 2</span></div>
+  </div>
+  <div class="row">
+    <div class="label">20 px</div>
+    <div class="bar"><svg width="20" height="20" viewBox="29 23 62 76"><use href="#mark"/></svg><span class="name">My Fitness</span><span class="vdiv"></span><span class="date">Wednesday, Dec 2</span></div>
+  </div>
+  <div class="row">
+    <div class="label">22 px <span class="now">locked</span></div>
+    <div class="bar"><svg width="22" height="22" viewBox="29 23 62 76"><use href="#mark"/></svg><span class="name">My Fitness</span><span class="vdiv"></span><span class="date">Wednesday, Dec 2</span></div>
+  </div>
+  <div class="row">
+    <div class="label">24 px</div>
+    <div class="bar"><svg width="24" height="24" viewBox="29 23 62 76"><use href="#mark"/></svg><span class="name">My Fitness</span><span class="vdiv"></span><span class="date">Wednesday, Dec 2</span></div>
+  </div>
+
+  <p class="ok">Locked with My List / My Money: crest at 22 px in the toolbar.</p>
+
+  <svg width="0" height="0">
+    <defs>
+      <g id="mark" fill="none">
+        <path d="M33.4 37.2 C46 37.2 53 33.7 60 28.1 C67 33.7 74 37.2 86.6 37.2 L86.6 58.9 C86.6 77.1 75.4 88.3 60 93.9 C44.6 88.3 33.4 77.1 33.4 58.9 Z" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+        <g fill="#FFFFFF">
+          <rect x="45" y="54" width="6" height="14" rx="1.8"/>
+          <rect x="69" y="54" width="6" height="14" rx="1.8"/>
+          <rect x="50.5" y="56.5" width="4" height="9" rx="1.2"/>
+          <rect x="65.5" y="56.5" width="4" height="9" rx="1.2"/>
+          <rect x="54" y="59" width="12" height="4" rx="1.2"/>
+        </g>
+      </g>
+    </defs>
+  </svg>
+</body>
+</html>

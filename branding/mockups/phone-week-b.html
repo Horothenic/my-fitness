@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B — today first</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 390px; height: 844px;
+    background: #1E2227; color: #E6EDF3;
+    font: 14px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+  }
+  .app { height: 100%; display: flex; flex-direction: column; position: relative; }
+  .toolbar {
+    height: 52px; flex: none; display: flex; align-items: center; gap: 10px;
+    padding: 0 12px 0 16px; background: #24292F; border-bottom: 1px solid #373E47;
+  }
+  .logo { width: 22px; height: 22px; }
+  .name { font-weight: 600; font-size: 14px; }
+  .vdiv { width: 1px; height: 20px; background: #373E47; }
+  .toolbar-date { color: #9DA7B3; font-size: 13px; }
+  .toolbar-actions { margin-left: auto; }
+  .menu-btn.icon-btn {
+    width: 44px; height: 44px; border: 1px solid #373E47; border-radius: 8px;
+    background: transparent; color: #9DA7B3; display: grid; place-items: center;
+  }
+  .menu-btn.icon-btn svg { width: 26px; height: 26px; }
+  .segment {
+    display: flex; margin: 12px 16px 0; border: 1px solid #373E47;
+    border-radius: 8px; overflow: hidden; flex: none;
+  }
+  .seg { flex: 1; height: 36px; line-height: 36px; text-align: center; font-size: 13px; font-weight: 600; color: #9DA7B3; }
+  .seg + .seg { border-left: 1px solid #373E47; }
+  .seg.on { background: #2D333B; color: #E6EDF3; }
+  .pane-head { padding: 14px 16px 8px; flex: none; }
+  h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  .sub { color: #9DA7B3; font-size: 12px; margin-top: 2px; }
+  .scroll { flex: 1; overflow: auto; padding: 4px 16px 88px; }
+  .entry-groups { display: flex; flex-direction: column; gap: 16px; }
+  .entry-group-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    margin-bottom: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.03em;
+    text-transform: uppercase; color: #9DA7B3;
+  }
+  .entry-group-head .soft { font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .entry-group-head.today { color: #E6EDF3; }
+  .entry-rows {
+    list-style: none; margin: 0; padding: 0; border: 1px solid #373E47;
+    border-radius: 10px; overflow: hidden; background: #2D333B;
+  }
+  .entry-row { display: flex; align-items: stretch; gap: 12px; padding: 12px 14px; }
+  .entry-row + .entry-row { border-top: 1px solid #373E47; }
+  .marker { width: 8px; align-self: stretch; border-radius: 4px; flex: none; }
+  .entry-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .entry-copy strong { font-size: 14px; font-weight: 650; }
+  .entry-note, .targets { color: #9DA7B3; font-size: 12px; }
+  .targets b { color: #E6EDF3; font-weight: 600; }
+  .done { color: #57AB5A; font-size: 12px; font-weight: 600; align-self: center; }
+  .inputs { display: flex; gap: 6px; align-self: center; flex: none; }
+  .inputs input {
+    width: 56px; height: 36px; border: 1px solid #373E47; border-radius: 8px;
+    background: #1E2227; color: #E6EDF3; text-align: center; font: inherit; font-weight: 700;
+  }
+  .inputs .unit { color: #6E7781; font-size: 10px; align-self: center; }
+  .muted-row { opacity: 0.72; }
+  .fab {
+    position: absolute; right: 16px; bottom: 16px; width: 56px; height: 56px;
+    border: 0; border-radius: 16px; background: #E6EDF3; color: #1E2227; display: grid; place-items: center;
+  }
+  .badge-opt {
+    position: absolute; left: 16px; bottom: 20px; padding: 6px 10px;
+    background: #0969DA; color: #fff; border-radius: 8px; font-size: 11px; font-weight: 700;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <svg class="logo" viewBox="29 23 62 76"><path d="M33.4 37.2 C46 37.2 53 33.7 60 28.1 C67 33.7 74 37.2 86.6 37.2 L86.6 58.9 C86.6 77.1 75.4 88.3 60 93.9 C44.6 88.3 33.4 77.1 33.4 58.9 Z" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><g fill="#fff"><rect x="45" y="54" width="6" height="14" rx="1.8"/><rect x="69" y="54" width="6" height="14" rx="1.8"/><rect x="50.5" y="56.5" width="4" height="9" rx="1.2"/><rect x="65.5" y="56.5" width="4" height="9" rx="1.2"/><rect x="54" y="59" width="12" height="4" rx="1.2"/></g></svg>
+      <span class="name">My Fitness</span>
+      <span class="vdiv"></span>
+      <span class="toolbar-date">Wed, Dec 2</span>
+      <div class="toolbar-actions">
+        <button class="menu-btn icon-btn" aria-label="Settings"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.3.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button>
+      </div>
+    </div>
+    <div class="segment"><div class="seg on">Week</div><div class="seg">Progress</div></div>
+    <div class="pane-head">
+      <h1>TUT 100</h1>
+      <div class="sub">Option B · today first · inline reps (no log modal)</div>
+    </div>
+    <div class="scroll">
+      <div class="entry-groups">
+        <section>
+          <div class="entry-group-head today"><span>Wed, Dec 2 · Today</span><span class="soft">type reps → saved</span></div>
+          <ul class="entry-rows">
+            <li class="entry-row">
+              <span class="marker" style="background:#4493F8"></span>
+              <div class="entry-copy">
+                <strong>Pull-ups</strong>
+                <span class="targets">Min <b>72</b> · PB <b>86</b> · 45 min</span>
+              </div>
+              <div class="inputs">
+                <input value="" placeholder="reps" inputmode="numeric" aria-label="Reps">
+              </div>
+            </li>
+            <li class="entry-row">
+              <span class="marker" style="background:#39D0D0"></span>
+              <div class="entry-copy">
+                <strong>Inverted rows</strong>
+                <span class="targets">Min <b>—</b> · PB <b>—</b> · 45 min</span>
+              </div>
+              <div class="inputs">
+                <input value="" placeholder="reps" inputmode="numeric" aria-label="Reps">
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <div class="entry-group-head"><span>Earlier this week</span></div>
+          <ul class="entry-rows">
+            <li class="entry-row muted-row">
+              <span class="marker" style="background:#57AB5A"></span>
+              <div class="entry-copy">
+                <strong>Push-ups</strong>
+                <span class="entry-note">Mon · 198 reps · 45 min</span>
+              </div>
+              <span class="done">✓</span>
+            </li>
+            <li class="entry-row muted-row">
+              <span class="marker" style="background:#E3B341"></span>
+              <div class="entry-copy">
+                <strong>Dips</strong>
+                <span class="entry-note">Tue · 110 reps · 44 min</span>
+              </div>
+              <span class="done">✓</span>
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <div class="entry-group-head"><span>Coming up</span></div>
+          <ul class="entry-rows">
+            <li class="entry-row muted-row">
+              <span class="marker" style="background:#F47067"></span>
+              <div class="entry-copy">
+                <strong>Squats</strong>
+                <span class="entry-note">Thu · Min 260 · PB 310</span>
+              </div>
+            </li>
+            <li class="entry-row muted-row">
+              <span class="marker" style="background:#BC8CFF"></span>
+              <div class="entry-copy">
+                <strong>Hanging knee raises</strong>
+                <span class="entry-note">Fri · Min 70 · PB 95</span>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </div>
+    <span class="badge-opt">B</span>
+    <button class="fab" aria-label="Add exercise"><svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
+  </div>
+</body>
+</html>

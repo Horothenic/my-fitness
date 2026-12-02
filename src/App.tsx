@@ -1,0 +1,907 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { fitnessDocumentFromState, serializeFitness, type FitnessDocument } from "./document"
+import {
+  claimDriveSessionFromUrl,
+  clearDriveToken,
+  currentDriveToken,
+  driveConfigured,
+  driveErrorMessage,
+  driveNeedsSignIn,
+  driveSignInCancelled,
+  driveTokenForSave,
+  ensureDriveToken,
+  loadGoogleIdentity,
+  openDriveFitness,
+  requestDriveToken,
+  uploadDriveFile,
+  type DriveSync,
+} from "./drive"
+import { CheckIcon, CloseIcon, PlusIcon, SettingsIcon } from "./Icons"
+import {
+  loadDefaultMinutes,
+  loadDriveBase,
+  loadDriveFile,
+  loadEntries,
+  loadExercises,
+  loadSource,
+  saveDefaultMinutes,
+  saveDriveBase,
+  saveDriveFile,
+  saveDriveSynced,
+  saveEntries,
+  saveExercises,
+  saveSource,
+  type SourceId,
+  type StoredDriveFile,
+} from "./localStore"
+import { Logo } from "./Logo"
+import {
+  entriesInLastMonth,
+  entryForDay,
+  formatGroupDay,
+  formatShortToolbarDate,
+  formatToolbarDate,
+  groupWeekByDay,
+  isoDate,
+  newId,
+  nextExerciseColor,
+  parsePositiveInt,
+  pruneOldEntries,
+  targetsFromLastMonth,
+  WEEKDAY_LABELS,
+  WEEKDAY_NAMES,
+  type Entry,
+  type Exercise,
+  type Weekday,
+} from "./model"
+import { ColorDialog } from "./Pickers"
+import { sampleEntries, sampleExercises } from "./sample"
+import { Settings } from "./Settings"
+import { rememberTheme, storedTheme, type ThemeName } from "./theme"
+
+const today = isoDate(new Date())
+const toolbarDate = formatToolbarDate(new Date())
+const toolbarShort = formatShortToolbarDate(new Date())
+
+function bootstrapExercises(): Exercise[] {
+  const stored = loadExercises()
+  if (stored.length > 0) return stored
+  const sample = sampleExercises()
+  saveExercises(sample)
+  return sample
+}
+
+function bootstrapEntries(exercises: Exercise[]): Entry[] {
+  const stored = pruneOldEntries(loadEntries())
+  if (stored.length > 0) {
+    saveEntries(stored)
+    return stored
+  }
+  const sample = pruneOldEntries(sampleEntries(exercises))
+  saveEntries(sample)
+  return sample
+}
+
+export function App() {
+  const [theme, setTheme] = useState<ThemeName>(storedTheme)
+  const [pane, setPane] = useState<"week" | "progress">("week")
+  const [exercises, setExercises] = useState<Exercise[]>(() => bootstrapExercises())
+  const [entries, setEntries] = useState<Entry[]>(() => {
+    const current = loadExercises()
+    return bootstrapEntries(current.length ? current : bootstrapExercises())
+  })
+  const [defaultMinutes, setDefaultMinutes] = useState(loadDefaultMinutes)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [source, setSource] = useState<SourceId>(loadSource)
+  const [driveFileName, setDriveFileName] = useState<string | null>(() => loadDriveFile()?.name ?? null)
+  const [connectingDrive, setConnectingDrive] = useState(false)
+  const [driveNote, setDriveNote] = useState("")
+  const [driveBanner, setDriveBanner] = useState<{ kind: "conflict" | "signin" | "error"; message: string } | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [logging, setLogging] = useState<{ exercise: Exercise; date: string } | null>(null)
+
+  const sourceRef = useRef(source)
+  const driveFileRef = useRef<StoredDriveFile | null>(loadDriveFile())
+  const driveBaseRef = useRef<string | null>(loadDriveBase())
+  const pendingDriveDoc = useRef<FitnessDocument | null>(null)
+  const conflictRef = useRef(false)
+  const saveGen = useRef(0)
+  const connectGen = useRef(0)
+  const skipNextUpload = useRef(false)
+
+  useEffect(() => {
+    sourceRef.current = source
+  }, [source])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#f6f8fa" : "#24292F")
+    rememberTheme(theme)
+  }, [theme])
+
+  useEffect(() => {
+    saveExercises(exercises)
+  }, [exercises])
+
+  useEffect(() => {
+    const pruned = pruneOldEntries(entries)
+    if (pruned.length !== entries.length) {
+      setEntries(pruned)
+      return
+    }
+    saveEntries(entries)
+  }, [entries])
+
+  useEffect(() => {
+    saveDefaultMinutes(defaultMinutes)
+  }, [defaultMinutes])
+
+  function applyDocument(doc: FitnessDocument) {
+    skipNextUpload.current = true
+    setExercises(doc.exercises)
+    setEntries(pruneOldEntries(doc.entries))
+    setDefaultMinutes(doc.defaultMinutes)
+  }
+
+  function applyDriveSync(sync: DriveSync, browserDoc: FitnessDocument) {
+    driveFileRef.current = sync.link
+    setDriveFileName(sync.link.name)
+    if (sync.kind === "opened") {
+      driveBaseRef.current = sync.base
+      conflictRef.current = false
+      pendingDriveDoc.current = null
+      setDriveBanner(null)
+      applyDocument(sync.document)
+      saveDriveSynced(sync.document, sync.link, sync.base)
+      return
+    }
+    if (sync.kind === "in-sync") {
+      driveBaseRef.current = sync.base
+      conflictRef.current = false
+      pendingDriveDoc.current = null
+      setDriveBanner(null)
+      saveDriveSynced(browserDoc, sync.link, sync.base)
+      return
+    }
+    conflictRef.current = true
+    pendingDriveDoc.current = sync.document
+    saveDriveFile(sync.link)
+    setDriveBanner({ kind: "conflict", message: "This browser and Google Drive both have changes." })
+  }
+
+  async function pullFromDrive(options?: { manual?: boolean; retrySignIn?: boolean }) {
+    const manual = options?.manual ?? false
+    const retrySignIn = options?.retrySignIn ?? false
+    if (sourceRef.current !== "drive") return
+    if (conflictRef.current && !manual) return
+    try {
+      const token = await ensureDriveToken(retrySignIn)
+      if (!token || sourceRef.current !== "drive") {
+        if (!token && retrySignIn) {
+          setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to update this routine." })
+        }
+        return
+      }
+      const doc = fitnessDocumentFromState({
+        exercises: loadExercises(),
+        entries: loadEntries(),
+        defaultMinutes: loadDefaultMinutes(),
+      })
+      const sync = await openDriveFitness(token, doc, driveFileRef.current, driveBaseRef.current)
+      if (sourceRef.current !== "drive" || conflictRef.current) return
+      applyDriveSync(sync, doc)
+    } catch (error) {
+      if (driveNeedsSignIn(error)) {
+        clearDriveToken()
+        if (retrySignIn || manual) {
+          setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to update this routine." })
+        }
+      } else if ((manual || retrySignIn) && currentDriveToken()) {
+        setDriveBanner({ kind: "error", message: driveErrorMessage(error, "Could not update from Google Drive.") })
+      }
+    }
+  }
+
+  useEffect(() => {
+    claimDriveSessionFromUrl()
+    if (driveConfigured()) void loadGoogleIdentity().catch(() => undefined)
+    if (loadSource() !== "drive") return
+    const gen = ++connectGen.current
+    void (async () => {
+      const token = await ensureDriveToken(true)
+      if (connectGen.current !== gen || sourceRef.current !== "drive") return
+      if (!token) {
+        setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to update this routine." })
+        return
+      }
+      try {
+        const doc = fitnessDocumentFromState({
+          exercises: loadExercises(),
+          entries: loadEntries(),
+          defaultMinutes: loadDefaultMinutes(),
+        })
+        const sync = await openDriveFitness(token, doc, driveFileRef.current, driveBaseRef.current)
+        if (connectGen.current !== gen || sourceRef.current !== "drive") return
+        applyDriveSync(sync, doc)
+      } catch (error) {
+        if (driveNeedsSignIn(error)) {
+          clearDriveToken()
+          setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to update this routine." })
+        }
+      }
+    })()
+  }, [])
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return
+      if (sourceRef.current !== "drive") return
+      void pullFromDrive({ retrySignIn: true })
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    window.addEventListener("focus", onVisible)
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible)
+      window.removeEventListener("focus", onVisible)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (source !== "drive") return
+    if (skipNextUpload.current) {
+      skipNextUpload.current = false
+      return
+    }
+    if (conflictRef.current) return
+    const gen = ++saveGen.current
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const link = driveFileRef.current
+        if (!link || sourceRef.current !== "drive") return
+        const token = await driveTokenForSave()
+        if (!token || saveGen.current !== gen || sourceRef.current !== "drive") return
+        const doc = fitnessDocumentFromState({ exercises, entries, defaultMinutes })
+        const text = serializeFitness(doc)
+        try {
+          await uploadDriveFile(token, link.id, doc)
+          if (saveGen.current !== gen || sourceRef.current !== "drive") return
+          driveBaseRef.current = text
+          saveDriveSynced(doc, link, text)
+          setDriveBanner(null)
+        } catch (error) {
+          if (driveNeedsSignIn(error)) {
+            clearDriveToken()
+            setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to save changes." })
+          } else {
+            setDriveBanner({ kind: "error", message: driveErrorMessage(error, "Could not save to Google Drive.") })
+          }
+        }
+      })()
+    }, 700)
+    return () => window.clearTimeout(timer)
+  }, [exercises, entries, defaultMinutes, source])
+
+  async function connectDrive() {
+    if (!driveConfigured()) {
+      setDriveNote("Google Drive is not configured for this build. See README.")
+      return
+    }
+    setConnectingDrive(true)
+    setDriveNote("")
+    const gen = ++connectGen.current
+    try {
+      const token = await requestDriveToken("select_account")
+      if (connectGen.current !== gen) return
+      const doc = fitnessDocumentFromState({ exercises, entries, defaultMinutes })
+      const sync = await openDriveFitness(token, doc, driveFileRef.current, driveBaseRef.current)
+      if (connectGen.current !== gen) return
+      sourceRef.current = "drive"
+      setSource("drive")
+      saveSource("drive")
+      applyDriveSync(sync, doc)
+      setSettingsOpen(false)
+    } catch (error) {
+      if (!driveSignInCancelled(error)) {
+        setDriveNote(driveErrorMessage(error, "Could not connect Google Drive."))
+      }
+    } finally {
+      setConnectingDrive(false)
+    }
+  }
+
+  function chooseBrowser() {
+    connectGen.current += 1
+    sourceRef.current = "browser"
+    setSource("browser")
+    saveSource("browser")
+    conflictRef.current = false
+    pendingDriveDoc.current = null
+    setDriveBanner(null)
+    setDriveNote("")
+  }
+
+  function signOutDrive() {
+    connectGen.current += 1
+    clearDriveToken()
+    driveFileRef.current = null
+    driveBaseRef.current = null
+    saveDriveFile(null)
+    saveDriveBase(null)
+    chooseBrowser()
+    setDriveFileName(null)
+  }
+
+  async function keepLocalConflict() {
+    const link = driveFileRef.current
+    const doc = fitnessDocumentFromState({ exercises, entries, defaultMinutes })
+    if (!link) return
+    try {
+      const token = await driveTokenForSave()
+      if (!token) throw new Error("auth")
+      await uploadDriveFile(token, link.id, doc)
+      const base = serializeFitness(doc)
+      driveBaseRef.current = base
+      conflictRef.current = false
+      pendingDriveDoc.current = null
+      saveDriveSynced(doc, link, base)
+      setDriveBanner(null)
+    } catch (error) {
+      setDriveBanner({ kind: "error", message: driveErrorMessage(error, "Could not keep the browser copy.") })
+    }
+  }
+
+  function useDriveConflict() {
+    const pending = pendingDriveDoc.current
+    const link = driveFileRef.current
+    if (!pending || !link) return
+    const base = serializeFitness(pending)
+    driveBaseRef.current = base
+    conflictRef.current = false
+    pendingDriveDoc.current = null
+    applyDocument(pending)
+    saveDriveSynced(pending, link, base)
+    setDriveBanner(null)
+  }
+
+  const groups = useMemo(() => groupWeekByDay(exercises, today), [exercises])
+  const selected = exercises.find((exercise) => exercise.id === selectedId) ?? null
+
+  function upsertEntry(exerciseId: string, date: string, reps: number, minutes: number) {
+    setEntries((current) => {
+      const existing = current.find((entry) => entry.exerciseId === exerciseId && entry.date === date)
+      const next = existing
+        ? current.map((entry) => (entry.id === existing.id ? { ...entry, reps, minutes } : entry))
+        : [{ id: newId(), exerciseId, date, reps, minutes }, ...current]
+      return pruneOldEntries(next)
+    })
+  }
+
+  return (
+    <div className="app" data-pane={pane}>
+      <header className="toolbar">
+        <Logo />
+        <span className="name">My Fitness</span>
+        <span className="vdiv" />
+        <span className="toolbar-date long">{toolbarDate}</span>
+        <span className="toolbar-date short">{toolbarShort}</span>
+        <div className="toolbar-actions">
+          <button
+            type="button"
+            className="menu-btn icon-btn"
+            aria-label="Settings"
+            onClick={() => setSettingsOpen(true)}
+          >
+            <SettingsIcon />
+          </button>
+        </div>
+      </header>
+
+      <div className="segment phone-segment" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" className={pane === "week" ? "seg on" : "seg"} onClick={() => setPane("week")}>
+          Week
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className={pane === "progress" ? "seg on" : "seg"}
+          onClick={() => setPane("progress")}
+        >
+          Progress
+        </button>
+      </div>
+
+      <div className="columns">
+        <section className={pane === "week" ? "pane pane-week on" : "pane pane-week"}>
+          <div className="pane-head">
+            <div>
+              <h1>Routine</h1>
+              <div className="sub">Grouped by day · edit only today</div>
+            </div>
+            <button type="button" className="head-plus" aria-label="Add exercise" onClick={() => setAdding(true)}>
+              <PlusIcon />
+            </button>
+          </div>
+          <div className="pane-scroll">
+            {groups.length === 0 ? (
+              <div className="empty">
+                <p>No exercises yet. Tap + to add one and pick weekdays.</p>
+              </div>
+            ) : (
+              <div className="entry-groups">
+                {groups.map((group) => {
+                  const isToday = group.date === today
+                  return (
+                    <section key={group.date} className="entry-group">
+                      <div className={isToday ? "entry-group-head today" : "entry-group-head"}>
+                        <span>{formatGroupDay(group.date, today)}</span>
+                        <span className="soft">
+                          {group.exercises.length} {group.exercises.length === 1 ? "exercise" : "exercises"}
+                        </span>
+                      </div>
+                      <ul className="entry-rows">
+                        {group.exercises.map((exercise) => {
+                          const existing = entryForDay(entries, exercise.id, group.date)
+                          const targets = targetsFromLastMonth(entries, exercise.id)
+                          const hasTargets = targets.average != null && targets.pb != null
+                          return (
+                            <li key={`${group.date}-${exercise.id}`} className="entry-row">
+                              <button
+                                type="button"
+                                className="row-main"
+                                onClick={() => {
+                                  setSelectedId(exercise.id)
+                                  setPane("progress")
+                                }}
+                              >
+                                <span className="marker" style={{ background: exercise.color }} aria-hidden="true" />
+                                <div className="entry-copy">
+                                  <strong>{exercise.name}</strong>
+                                  {existing ? (
+                                    <span className="entry-note">
+                                      <b>{existing.reps}</b> reps · <b>{existing.minutes}</b> min
+                                    </span>
+                                  ) : hasTargets ? (
+                                    <span className="targets">
+                                      Min <b>{targets.average}</b>
+                                      {" · "}
+                                      PB <b className="pb">{targets.pb}</b>
+                                      {" · "}
+                                      {defaultMinutes} min
+                                    </span>
+                                  ) : (
+                                    <span className="targets muted-copy">No records yet · {defaultMinutes} min</span>
+                                  )}
+                                </div>
+                              </button>
+                              {isToday ? (
+                                <button
+                                  type="button"
+                                  className={existing ? "row-plus done-btn" : "row-plus"}
+                                  aria-label={existing ? `Edit ${exercise.name}` : `Add ${exercise.name} reps`}
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    setLogging({ exercise, date: group.date })
+                                  }}
+                                >
+                                  {existing ? <CheckIcon /> : <PlusIcon />}
+                                </button>
+                              ) : existing ? (
+                                <span className="done" aria-label="Done">✓</span>
+                              ) : (
+                                <span className="locked" aria-hidden="true">—</span>
+                              )}
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </section>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className={pane === "progress" ? "pane pane-progress on" : "pane pane-progress"}>
+          <ProgressPane
+            exercises={exercises}
+            entries={entries}
+            selected={selected}
+            defaultMinutes={defaultMinutes}
+            onSelect={setSelectedId}
+          />
+        </section>
+      </div>
+
+      {driveBanner && (
+        <div className={`drive-banner ${driveBanner.kind}`} role="status">
+          <p>{driveBanner.message}</p>
+          <div className="drive-banner-actions">
+            {driveBanner.kind === "conflict" && (
+              <>
+                <button type="button" className="ghost-btn" onClick={() => void keepLocalConflict()}>
+                  Keep browser
+                </button>
+                <button type="button" className="ghost-btn" onClick={useDriveConflict}>
+                  Use Drive
+                </button>
+              </>
+            )}
+            {driveBanner.kind === "signin" && (
+              <button type="button" className="ghost-btn" onClick={() => void connectDrive()}>
+                Sign in
+              </button>
+            )}
+            {driveBanner.kind === "error" && (
+              <button type="button" className="ghost-btn" onClick={() => void pullFromDrive({ manual: true, retrySignIn: true })}>
+                Retry
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {settingsOpen && (
+        <Settings
+          theme={theme}
+          onTheme={setTheme}
+          source={source}
+          driveDetail={source === "drive" ? (driveFileName ?? "Connected") : ""}
+          driveNote={driveNote}
+          connecting={connectingDrive}
+          defaultMinutes={defaultMinutes}
+          onMinutes={setDefaultMinutes}
+          onChooseBrowser={chooseBrowser}
+          onConnectDrive={() => void connectDrive()}
+          onSignOut={signOutDrive}
+          onResetSample={() => {
+            const next = sampleExercises()
+            setExercises(next)
+            setEntries(pruneOldEntries(sampleEntries(next)))
+            setSelectedId(null)
+            setSettingsOpen(false)
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {adding && (
+        <AddExerciseSheet
+          defaultColor={nextExerciseColor(exercises)}
+          onClose={() => setAdding(false)}
+          onSave={(exercise) => {
+            setExercises((current) => [...current, exercise])
+            setAdding(false)
+          }}
+        />
+      )}
+
+      {logging && (
+        <LogSheet
+          exercise={logging.exercise}
+          date={logging.date}
+          defaultMinutes={defaultMinutes}
+          existing={entryForDay(entries, logging.exercise.id, logging.date)}
+          onClose={() => setLogging(null)}
+          onSave={(reps, minutes) => {
+            upsertEntry(logging.exercise.id, logging.date, reps, minutes)
+            setLogging(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function LogSheet({
+  exercise,
+  date,
+  defaultMinutes,
+  existing,
+  onClose,
+  onSave,
+}: {
+  exercise: Exercise
+  date: string
+  defaultMinutes: number
+  existing?: Entry
+  onClose: () => void
+  onSave: (reps: number, minutes: number) => void
+}) {
+  const [repsText, setRepsText] = useState(existing ? String(existing.reps) : "")
+  const [minText, setMinText] = useState(String(existing?.minutes ?? defaultMinutes))
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const reps = parsePositiveInt(repsText)
+    const minutes = parsePositiveInt(minText) ?? defaultMinutes
+    if (reps === null) return
+    onSave(reps, minutes)
+  }
+
+  return (
+    <div className="sheet-scrim" onMouseDown={onClose}>
+      <form className="sheet" onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-head">
+          <div className="log-title">
+            <span className="marker wide" style={{ background: exercise.color }} aria-hidden="true" />
+            <h3>{exercise.name}</h3>
+          </div>
+          <button type="button" className="icon-close" aria-label="Close" onClick={onClose}>
+            <CloseIcon />
+          </button>
+        </div>
+        <p className="lead">
+          {date === today ? "Today" : date} · numbers update Progress right away.
+        </p>
+        <div className="log-fields">
+          <label className="field">
+            <span>Reps</span>
+            <input
+              inputMode="numeric"
+              value={repsText}
+              onChange={(event) => setRepsText(event.target.value)}
+              placeholder="0"
+              autoFocus
+            />
+          </label>
+          <label className="field">
+            <span>Minutes</span>
+            <input inputMode="numeric" value={minText} onChange={(event) => setMinText(event.target.value)} />
+          </label>
+        </div>
+        <div className="sheet-actions">
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="btn primary" disabled={parsePositiveInt(repsText) === null}>
+            Save
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function ProgressPane({
+  exercises,
+  entries,
+  selected,
+  defaultMinutes,
+  onSelect,
+}: {
+  exercises: Exercise[]
+  entries: Entry[]
+  selected: Exercise | null
+  defaultMinutes: number
+  onSelect: (id: string) => void
+}) {
+  const exercise = selected ?? exercises[0] ?? null
+  const stats = exercise ? targetsFromLastMonth(entries, exercise.id) : null
+  const history = exercise ? entriesInLastMonth(entries, exercise.id) : []
+  const chart = history.slice().reverse()
+  const maxReps = Math.max(1, ...chart.map((entry) => entry.reps))
+
+  if (!exercise) {
+    return (
+      <div className="pane-scroll">
+        <div className="empty">
+          <p>Add an exercise to see progress.</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <div className="pane-head progress-head">
+        <div className="progress-title">
+          <span className="marker wide" style={{ background: exercise.color }} aria-hidden="true" />
+          <div>
+            <h1>{exercise.name}</h1>
+            <div className="sub">
+              {exercise.days.map((day) => WEEKDAY_NAMES[day].slice(0, 3)).join(" · ")} · {defaultMinutes} min
+            </div>
+          </div>
+        </div>
+        <select
+          className="exercise-select"
+          aria-label="Exercise"
+          value={exercise.id}
+          onChange={(event) => onSelect(event.target.value)}
+        >
+          {exercises.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="pane-scroll">
+        <div className="explain">
+          From <strong>last month</strong>: average → <strong>min target</strong>, best → <strong>PB target</strong>. History
+          keeps one month back.
+        </div>
+
+        {stats?.average == null ? (
+          <div className="block">
+            <h2>Last month</h2>
+            <p className="muted">No records yet for this exercise. Log today to start building targets.</p>
+          </div>
+        ) : (
+          <>
+            <div className="stats">
+              <div className="stat">
+                <div className="k">Lowest</div>
+                <div className="v">{stats.lowest}</div>
+                <div className="u">last month</div>
+              </div>
+              <div className="stat">
+                <div className="k">Average</div>
+                <div className="v">{stats.average}</div>
+                <div className="u">→ min target</div>
+              </div>
+              <div className="stat goal">
+                <div className="k">PB</div>
+                <div className="v">{stats.pb}</div>
+                <div className="u">→ real target</div>
+              </div>
+            </div>
+
+            <div className="block">
+              <h2>Your targets now</h2>
+              <div className="target-row">
+                <span className="label">Time</span>
+                <span className="val">{defaultMinutes} min</span>
+              </div>
+              <div className="target-row">
+                <span className="label">Min</span>
+                <span className="val">{stats.average} reps</span>
+              </div>
+              <div className="target-row pb">
+                <span className="label">PB</span>
+                <span className="val">{stats.pb} reps</span>
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className="block">
+          <h2>Recent reps</h2>
+          {chart.length === 0 ? (
+            <p className="muted">No entries yet — tap + on today’s row.</p>
+          ) : (
+            <>
+              <div className="chart" aria-hidden="true">
+                {chart.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className={entry.reps === stats?.pb ? "bar best" : "bar"}
+                    style={{ height: `${Math.max(8, (entry.reps / maxReps) * 100)}%` }}
+                    title={`${entry.date}: ${entry.reps}`}
+                  />
+                ))}
+              </div>
+              <div className="axis">
+                <span>{chart[0]?.date.slice(5)}</span>
+                <span>{chart[chart.length - 1]?.date.slice(5)}</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="history-head">
+          <h2>History · 1 month</h2>
+        </div>
+        <ul className="history">
+          {history.map((entry) => (
+            <li key={entry.id}>
+              <span className="h-date">{entry.date.slice(5)}</span>
+              <div className="h-main">
+                {entry.reps} reps
+                {stats?.pb === entry.reps ? <span className="badge">PB</span> : null}
+                <small>{entry.minutes} min</small>
+              </div>
+              <span className="vs">
+                {stats?.average == null ? (
+                  "—"
+                ) : (
+                  <>
+                    vs min{" "}
+                    <b className={entry.reps >= stats.average ? "ok" : "miss"}>
+                      {entry.reps >= stats.average ? "+" : ""}
+                      {entry.reps - stats.average}
+                    </b>
+                  </>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  )
+}
+
+function AddExerciseSheet({
+  defaultColor,
+  onClose,
+  onSave,
+}: {
+  defaultColor: string
+  onClose: () => void
+  onSave: (exercise: Exercise) => void
+}) {
+  const [name, setName] = useState("")
+  const [color, setColor] = useState(defaultColor)
+  const [days, setDays] = useState<Weekday[]>([])
+  const [pickingColor, setPickingColor] = useState(false)
+
+  function toggleDay(day: Weekday) {
+    setDays((current) => (current.includes(day) ? current.filter((item) => item !== day) : [...current, day].sort()))
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const trimmed = name.trim()
+    if (!trimmed || days.length === 0) return
+    onSave({ id: newId(), name: trimmed, color, days })
+  }
+
+  return (
+    <div className="sheet-scrim" onMouseDown={onClose}>
+      <form className="sheet" onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-head">
+          <h3>Add exercise</h3>
+          <button type="button" className="icon-close" aria-label="Close" onClick={onClose}>
+            <CloseIcon />
+          </button>
+        </div>
+        <p className="lead">Color line like My List todos. Pick one or more weekdays.</p>
+
+        <label className="field">
+          <span>Name</span>
+          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Pull-ups" autoFocus />
+        </label>
+
+        <div className="field">
+          <span>Color</span>
+          <button type="button" className="swatch-btn" style={{ background: color }} onClick={() => setPickingColor(true)}>
+            Pick color
+          </button>
+        </div>
+
+        <div className="field">
+          <span>Weekdays</span>
+          <div className="day-toggles">
+            {WEEKDAY_LABELS.map((label, index) => {
+              const day = index as Weekday
+              const on = days.includes(day)
+              return (
+                <button key={`${label}-${index}`} type="button" className={on ? "day on" : "day"} onClick={() => toggleDay(day)}>
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="sheet-actions">
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="btn primary" disabled={!name.trim() || days.length === 0}>
+            Save
+          </button>
+        </div>
+      </form>
+
+      {pickingColor && (
+        <ColorDialog label="Exercise color" value={color} onSave={setColor} onClose={() => setPickingColor(false)} />
+      )}
+    </div>
+  )
+}

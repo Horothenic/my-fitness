@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>My Fitness — input options</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px; background: #e7eaee; color: #1F2328;
+    font: 14px/1.45 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  h1 { margin: 0 0 6px; font-size: 18px; }
+  .lead { margin: 0 0 20px; color: #59636E; max-width: 640px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; max-width: 960px; }
+  .card {
+    background: #fff; border: 1px solid #d0d7de; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .card h2 { margin: 0; font-size: 14px; }
+  .card p { margin: 0; color: #59636E; font-size: 13px; }
+  .phone {
+    width: 100%; height: 220px; border-radius: 12px; background: #1E2227; color: #E6EDF3;
+    border: 1px solid #373E47; padding: 12px; font-size: 13px;
+  }
+  .row {
+    display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #373E47;
+    border-radius: 10px; background: #2D333B;
+  }
+  .marker { width: 8px; height: 36px; border-radius: 4px; background: #4493F8; flex: none; }
+  .copy { flex: 1; min-width: 0; }
+  .copy strong { display: block; font-size: 13px; }
+  .copy span { color: #9DA7B3; font-size: 11px; }
+  .plus {
+    width: 36px; height: 36px; border-radius: 8px; border: 1px solid #373E47;
+    background: #1E2227; color: #E6EDF3; display: grid; place-items: center; font-size: 18px;
+  }
+  .chip {
+    height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid #373E47;
+    background: #E6EDF3; color: #1E2227; font-weight: 700; font-size: 12px;
+  }
+  .sheet {
+    margin-top: 8px; padding: 10px; border-radius: 10px; background: #24292F; border: 1px solid #373E47;
+  }
+  .sheet input {
+    width: 100%; height: 40px; margin: 6px 0 8px; border-radius: 8px; border: 1px solid #373E47;
+    background: #1E2227; color: #E6EDF3; padding: 0 10px; font-weight: 700;
+  }
+  .sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .save { width: 100%; height: 36px; border: 0; border-radius: 8px; background: #E6EDF3; color: #1E2227; font-weight: 700; }
+  .tag {
+    align-self: start; padding: 2px 7px; border-radius: 999px; background: #ddf4ff; color: #0969DA;
+    font-size: 11px; font-weight: 600;
+  }
+  .note {
+    margin-top: 18px; padding: 12px 14px; background: #fff; border: 1px solid #d0d7de;
+    border-radius: 10px; max-width: 640px; color: #59636E; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+  <h1>Cómo entras reps + tiempo</h1>
+  <p class="lead">En el día de hoy, un botón por ejercicio (sin 2 campos siempre visibles). Elige una.</p>
+
+  <div class="grid">
+    <div class="card">
+      <span class="tag">1 · recomendada</span>
+      <h2>Botón + → sheet (estilo My Money)</h2>
+      <p>Tap + en la fila. Sheet con Reps grande y Minutos (default 45). Save → actualiza todo.</p>
+      <div class="phone">
+        <div class="row">
+          <span class="marker"></span>
+          <div class="copy"><strong>Pull-ups</strong><span>Min 72 · PB 86</span></div>
+          <span class="plus">+</span>
+        </div>
+        <div class="sheet">
+          <div style="font-weight:600;margin-bottom:4px">Pull-ups</div>
+          <div class="two">
+            <div><div style="color:#9DA7B3;font-size:11px">Reps</div><input value="90"></div>
+            <div><div style="color:#9DA7B3;font-size:11px">Min</div><input value="45"></div>
+          </div>
+          <button class="save">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="tag">2</span>
+      <h2>Chip “Add” → solo reps</h2>
+      <p>Un chip blanco. Sheet con un solo campo (reps). Minutos siempre 45 salvo que abras “edit time”.</p>
+      <div class="phone">
+        <div class="row">
+          <span class="marker"></span>
+          <div class="copy"><strong>Pull-ups</strong><span>Min 72 · PB 86 · 45 min</span></div>
+          <span class="chip">Add</span>
+        </div>
+        <div class="sheet">
+          <div style="font-weight:600">Reps</div>
+          <input value="90">
+          <div style="color:#6E7781;font-size:11px;margin-bottom:8px">Time = 45 min · change</div>
+          <button class="save">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="tag">3</span>
+      <h2>Tap la fila → sheet</h2>
+      <p>Sin botón extra. Tap el ejercicio de hoy abre el sheet. Otros días no abren input.</p>
+      <div class="phone">
+        <div class="row" style="outline:1px dashed #4493F8">
+          <span class="marker"></span>
+          <div class="copy"><strong>Pull-ups</strong><span>Tap to enter today’s reps</span></div>
+        </div>
+        <div class="sheet">
+          <div class="two">
+            <div><div style="color:#9DA7B3;font-size:11px">Reps</div><input value="90"></div>
+            <div><div style="color:#9DA7B3;font-size:11px">Min</div><input value="45"></div>
+          </div>
+          <button class="save">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">Responde <strong>1</strong>, <strong>2</strong> o <strong>3</strong>. Mientras tanto dejo <strong>1</strong> en la app local.</p>
+</body>
+</html>

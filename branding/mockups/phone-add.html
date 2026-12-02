@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Fitness — phone · add exercise</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 390px;
+    height: 844px;
+    background: #1E2227;
+    color: #E6EDF3;
+    font: 14px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    position: relative;
+  }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    align-items: flex-end;
+  }
+  .sheet {
+    width: 100%;
+    background: #24292F;
+    border-top: 1px solid #373E47;
+    border-radius: 16px 16px 0 0;
+    padding: 16px 16px 28px;
+  }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    margin: 0 auto 14px;
+    border-radius: 2px;
+    background: #373E47;
+  }
+  h3 { margin: 0 0 4px; font-size: 16px; }
+  .lead { margin: 0 0 16px; color: #9DA7B3; font-size: 13px; }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    margin-bottom: 6px;
+    color: #9DA7B3;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .field input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: #1E2227;
+    color: #E6EDF3;
+    font: inherit;
+    font-size: 16px;
+  }
+  .color-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .swatch {
+    width: 44px;
+    height: 28px;
+    border: 1px solid #373E47;
+    border-radius: 6px;
+    background: #4493F8;
+  }
+  .color-row span { color: #9DA7B3; font-size: 13px; }
+  .days {
+    display: flex;
+    gap: 6px;
+  }
+  .day {
+    flex: 1;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid #373E47;
+    background: #1E2227;
+    color: #9DA7B3;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .day.on {
+    background: #E6EDF3;
+    border-color: #E6EDF3;
+    color: #1E2227;
+  }
+  .hint { margin: 8px 0 0; color: #6E7781; font-size: 12px; }
+  .actions { display: flex; gap: 8px; margin-top: 16px; }
+  .btn {
+    flex: 1;
+    height: 44px;
+    border-radius: 8px;
+    border: 1px solid #373E47;
+    font: inherit;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .btn.ghost { background: transparent; color: #E6EDF3; }
+  .btn.primary { background: #E6EDF3; color: #1E2227; border-color: #E6EDF3; }
+
+  /* color picker preview (My List style) */
+  .picker-card {
+    margin-top: 14px;
+    padding: 12px;
+    border: 1px solid #373E47;
+    border-radius: 10px;
+    background: #1E2227;
+  }
+  .picker-card h4 { margin: 0 0 10px; font-size: 13px; }
+  .color-tools { display: flex; gap: 12px; align-items: center; }
+  .hue-wheel {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+    position: relative;
+  }
+  .hue-core {
+    position: absolute; inset: 18px; border-radius: 50%;
+    background: #4493F8; border: 2px solid #1E2227;
+  }
+  .sv-square {
+    width: 72px; height: 72px; border-radius: 8px;
+    background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, #4493F8);
+  }
+</style>
+</head>
+<body>
+  <div class="scrim">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3>Add exercise</h3>
+      <p class="lead">Pick a color (line like My List todos), and which weekdays you train it.</p>
+
+      <div class="field">
+        <label>Name</label>
+        <input type="text" value="Pull-ups">
+      </div>
+
+      <div class="field">
+        <label>Color</label>
+        <div class="color-row">
+          <button class="swatch" aria-label="Pick color"></button>
+          <span>Same wheel + square as My List</span>
+        </div>
+        <div class="picker-card">
+          <h4>Color picker</h4>
+          <div class="color-tools">
+            <div class="hue-wheel"><span class="hue-core"></span></div>
+            <div class="sv-square"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Weekdays</label>
+        <div class="days">
+          <button class="day">M</button>
+          <button class="day">T</button>
+          <button class="day on">W</button>
+          <button class="day">T</button>
+          <button class="day">F</button>
+          <button class="day">S</button>
+          <button class="day">S</button>
+        </div>
+        <p class="hint">You can put more than one exercise on the same day. Session length default is 45 min (Settings).</p>
+      </div>
+
+      <div class="actions">
+        <button class="btn ghost">Cancel</button>
+        <button class="btn primary">Save</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

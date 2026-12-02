@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Input 2 — quick sheet</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 390px; height: 844px;
+    background: #1E2227; color: #E6EDF3;
+    font: 14px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow: hidden; position: relative;
+  }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: #24292F; border-top: 1px solid #373E47; border-radius: 16px 16px 0 0;
+    padding: 16px 16px 28px;
+  }
+  .handle { width: 36px; height: 4px; margin: 0 auto 14px; border-radius: 2px; background: #373E47; }
+  .title { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .marker { width: 8px; height: 20px; border-radius: 4px; background: #4493F8; }
+  h3 { margin: 0; font-size: 16px; }
+  .lead { margin: 0 0 14px; color: #9DA7B3; font-size: 13px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; margin-bottom: 6px; color: #9DA7B3; font-size: 12px; font-weight: 600; }
+  .field input {
+    width: 100%; height: 48px; padding: 0 12px; border: 1px solid #373E47; border-radius: 8px;
+    background: #1E2227; color: #E6EDF3; font: inherit; font-size: 20px; font-weight: 700;
+  }
+  .meta { margin: 0 0 16px; color: #6E7781; font-size: 12px; }
+  .btn {
+    width: 100%; height: 48px; border: 0; border-radius: 10px;
+    background: #E6EDF3; color: #1E2227; font: inherit; font-weight: 700; font-size: 15px;
+  }
+  .pill {
+    position: absolute; top: 16px; right: 16px; padding: 4px 8px; border-radius: 999px;
+    background: #0969DA; color: #fff; font-size: 11px; font-weight: 700; z-index: 2;
+  }
+</style>
+</head>
+<body>
+  <span class="pill">quick sheet</span>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="title"><span class="marker"></span><h3>Pull-ups</h3></div>
+    <p class="lead">Same pattern as My Money spend — one number, done. Not a “session log”.</p>
+    <div class="field">
+      <label>Reps</label>
+      <input value="90" inputmode="numeric" autofocus>
+    </div>
+    <p class="meta">Minutes = 45 (Settings). Hold/edit only if you change duration.</p>
+    <button class="btn">Save</button>
+  </div>
+</body>
+</html>

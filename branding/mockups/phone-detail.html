@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Fitness — phone · one exercise</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 390px;
+    height: 844px;
+    background: #1E2227;
+    color: #E6EDF3;
+    font: 14px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .app { height: 100%; display: flex; flex-direction: column; }
+
+  .toolbar {
+    height: 52px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 0 16px;
+    background: #24292F;
+    border-bottom: 1px solid #373E47;
+  }
+  .back {
+    width: 44px; height: 44px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: transparent;
+    color: #E6EDF3;
+    font-size: 18px;
+  }
+  .name { font-weight: 600; font-size: 14px; }
+  .toolbar-actions { margin-left: auto; }
+  .menu-btn.icon-btn {
+    width: 44px; height: 44px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: transparent;
+    color: #9DA7B3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .menu-btn.icon-btn svg { width: 26px; height: 26px; }
+
+  .hero {
+    display: flex;
+    gap: 12px;
+    padding: 16px 16px 8px;
+    flex: none;
+  }
+  .marker {
+    width: 8px;
+    border-radius: 4px;
+    background: #4493F8;
+    flex: none;
+  }
+  .hero h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  .hero .sub { margin-top: 4px; color: #9DA7B3; font-size: 13px; }
+
+  .explain {
+    margin: 4px 16px 12px;
+    padding: 12px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: #24292F;
+    color: #9DA7B3;
+    font-size: 12px;
+    flex: none;
+  }
+  .explain strong { color: #E6EDF3; font-weight: 600; }
+
+  .block {
+    margin: 0 16px 12px;
+    padding: 12px;
+    border: 1px solid #373E47;
+    border-radius: 10px;
+    background: #24292F;
+    flex: none;
+  }
+  .block h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #9DA7B3;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .days { display: flex; gap: 6px; }
+  .day {
+    flex: 1;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid #373E47;
+    color: #6E7781;
+    font-size: 11px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+  .day.on { background: #2D333B; border-color: #6E7781; color: #E6EDF3; }
+  .day.today { background: #E6EDF3; border-color: #E6EDF3; color: #1E2227; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .stat {
+    padding: 10px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: #1E2227;
+  }
+  .stat .k { color: #9DA7B3; font-size: 11px; }
+  .stat .v { margin-top: 2px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .stat .u { color: #9DA7B3; font-size: 11px; margin-top: 2px; }
+  .stat.goal .v { color: #57AB5A; }
+
+  .targets {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .target-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #1E2227;
+    border: 1px solid #373E47;
+  }
+  .target-row .label { color: #9DA7B3; font-size: 13px; }
+  .target-row .val { font-weight: 700; font-size: 15px; }
+  .target-row.pb .val { color: #57AB5A; }
+
+  .chart {
+    height: 120px;
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    padding: 0 2px 4px;
+    border-bottom: 1px solid #373E47;
+  }
+  .bar {
+    flex: 1;
+    border-radius: 4px 4px 0 0;
+    background: #4493F8;
+    opacity: 0.85;
+    min-height: 4px;
+  }
+  .bar.best { background: #57AB5A; opacity: 1; }
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    color: #6E7781;
+    font-size: 10px;
+  }
+
+  .history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 16px 8px;
+    flex: none;
+  }
+  .history-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .history { list-style: none; margin: 0; padding: 0 0 88px; flex: 1; overflow: auto; }
+  .history li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #2A313A;
+  }
+  .h-date { width: 72px; color: #9DA7B3; font-size: 12px; flex: none; }
+  .h-main { flex: 1; font-weight: 600; }
+  .h-main small { display: block; font-weight: 400; color: #9DA7B3; font-size: 12px; margin-top: 1px; }
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #57AB5A;
+    border: 1px solid #3D6B40;
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 6px;
+  }
+  .vs {
+    font-size: 12px;
+    color: #9DA7B3;
+    text-align: right;
+    flex: none;
+  }
+  .vs b.ok { color: #57AB5A; }
+  .vs b.miss { color: #F47067; }
+
+  .fab {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    width: auto;
+    height: 56px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 16px;
+    background: #E6EDF3;
+    color: #1E2227;
+    font: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fab svg { width: 18px; height: 18px; }
+  .app { position: relative; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <button class="back" aria-label="Back">←</button>
+      <span class="name">Pull-ups</span>
+      <div class="toolbar-actions">
+        <button class="menu-btn icon-btn" aria-label="Exercise settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+            <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 0 1 0 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 0 1 0-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="hero">
+      <span class="marker"></span>
+      <div>
+        <h1>Pull-ups</h1>
+        <div class="sub">Tap a day in the week · log reps after the session</div>
+      </div>
+    </div>
+
+    <div class="explain">
+      From <strong>last month</strong>: average becomes your <strong>min target</strong>, best session becomes your <strong>PB target</strong>. Time target is <strong>45 min</strong> (Settings).
+    </div>
+
+    <div class="block">
+      <h2>This week</h2>
+      <div class="days">
+        <span class="day">M</span>
+        <span class="day">T</span>
+        <span class="day today">W</span>
+        <span class="day">T</span>
+        <span class="day">F</span>
+        <span class="day">S</span>
+        <span class="day">S</span>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>Last month · Nov</h2>
+      <div class="stats">
+        <div class="stat">
+          <div class="k">Lowest</div>
+          <div class="v">58</div>
+          <div class="u">reps</div>
+        </div>
+        <div class="stat">
+          <div class="k">Average</div>
+          <div class="v">72</div>
+          <div class="u">→ min target</div>
+        </div>
+        <div class="stat goal">
+          <div class="k">PB</div>
+          <div class="v">86</div>
+          <div class="u">→ real target</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>Your targets now</h2>
+      <div class="targets">
+        <div class="target-row">
+          <span class="label">Time (session)</span>
+          <span class="val">45 min</span>
+        </div>
+        <div class="target-row">
+          <span class="label">Min (hit at least)</span>
+          <span class="val">72 reps</span>
+        </div>
+        <div class="target-row pb">
+          <span class="label">PB (beat this)</span>
+          <span class="val">86 reps</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>Reps · last month</h2>
+      <div class="chart">
+        <div class="bar" style="height:52%"></div>
+        <div class="bar" style="height:60%"></div>
+        <div class="bar" style="height:48%"></div>
+        <div class="bar" style="height:68%"></div>
+        <div class="bar" style="height:74%"></div>
+        <div class="bar" style="height:70%"></div>
+        <div class="bar best" style="height:92%"></div>
+        <div class="bar" style="height:80%"></div>
+      </div>
+      <div class="axis"><span>Nov 1</span><span>Nov 28</span></div>
+    </div>
+
+    <div class="history-head">
+      <h2>Recent sessions</h2>
+    </div>
+    <ul class="history">
+      <li>
+        <div class="h-date">Nov 28</div>
+        <div class="h-main">86 reps <span class="badge">PB</span><small>42 min</small></div>
+        <div class="vs">vs min <b class="ok">+14</b></div>
+      </li>
+      <li>
+        <div class="h-date">Nov 21</div>
+        <div class="h-main">82 reps<small>40 min</small></div>
+        <div class="vs">vs min <b class="ok">+10</b></div>
+      </li>
+      <li>
+        <div class="h-date">Nov 14</div>
+        <div class="h-main">68 reps<small>45 min</small></div>
+        <div class="vs">vs min <b class="miss">−4</b></div>
+      </li>
+    </ul>
+
+    <button class="fab" aria-label="Log session">
+      <svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+      Log session
+    </button>
+  </div>
+</body>
+</html>

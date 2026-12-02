@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Fitness — phone · settings</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 390px;
+    height: 844px;
+    background: #1E2227;
+    color: #E6EDF3;
+    font: 14px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    position: relative;
+  }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    align-items: flex-end;
+  }
+  .sheet {
+    width: 100%;
+    max-height: 92%;
+    overflow: auto;
+    background: #24292F;
+    border-top: 1px solid #373E47;
+    border-radius: 16px 16px 0 0;
+    padding: 16px 16px 28px;
+  }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    margin: 0 auto 14px;
+    border-radius: 2px;
+    background: #373E47;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  h3 { margin: 0; font-size: 16px; }
+  .close {
+    width: 36px; height: 36px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: transparent;
+    color: #E6EDF3;
+  }
+  .section {
+    margin-bottom: 18px;
+  }
+  .section h4 {
+    margin: 0 0 8px;
+    color: #9DA7B3;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .card {
+    border: 1px solid #373E47;
+    border-radius: 10px;
+    background: #1E2227;
+    overflow: hidden;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .row + .row { border-top: 1px solid #373E47; }
+  .row .label { font-weight: 600; font-size: 14px; }
+  .row .sub { margin-top: 2px; color: #9DA7B3; font-size: 12px; }
+  .row input {
+    width: 72px;
+    height: 36px;
+    text-align: center;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: #24292F;
+    color: #E6EDF3;
+    font: inherit;
+    font-weight: 700;
+  }
+  .note {
+    margin-top: 8px;
+    color: #6E7781;
+    font-size: 12px;
+  }
+  .source {
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: transparent;
+    color: #E6EDF3;
+    font: inherit;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+  <div class="scrim">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="head">
+        <h3>Settings</h3>
+        <button class="close" aria-label="Close">✕</button>
+      </div>
+
+      <div class="section">
+        <h4>Session</h4>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="label">Default minutes</div>
+              <div class="sub">Used when you log a session</div>
+            </div>
+            <input type="text" value="45" inputmode="numeric">
+          </div>
+        </div>
+        <p class="note">TUT 100: one focus day, max reps in this window. You can override minutes per log.</p>
+      </div>
+
+      <div class="section">
+        <h4>Targets</h4>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="label">Min target</div>
+              <div class="sub">= average reps from last month</div>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="label">PB target</div>
+              <div class="sub">= best session from last month</div>
+            </div>
+          </div>
+        </div>
+        <p class="note">Recalculated when the month rolls over. Lowest / average / PB stay visible on each exercise.</p>
+      </div>
+
+      <div class="section">
+        <h4>Data</h4>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="label">Storage</div>
+              <div class="sub">Same Drive JSON pattern as My List / My Money</div>
+            </div>
+            <button class="source">This device ▾</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

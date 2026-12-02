@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Fitness — phone · log session</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 390px;
+    height: 844px;
+    background: #1E2227;
+    color: #E6EDF3;
+    font: 14px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    position: relative;
+  }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    align-items: flex-end;
+  }
+  .sheet {
+    width: 100%;
+    background: #24292F;
+    border-top: 1px solid #373E47;
+    border-radius: 16px 16px 0 0;
+    padding: 16px 16px 28px;
+  }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    margin: 0 auto 14px;
+    border-radius: 2px;
+    background: #373E47;
+  }
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .marker {
+    width: 8px; height: 22px;
+    border-radius: 4px;
+    background: #4493F8;
+  }
+  h3 { margin: 0; font-size: 16px; }
+  .lead { margin: 0 0 14px; color: #9DA7B3; font-size: 13px; }
+
+  .goals {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .goal {
+    padding: 8px 10px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: #1E2227;
+  }
+  .goal .k { color: #9DA7B3; font-size: 11px; }
+  .goal .v { margin-top: 2px; font-weight: 700; font-size: 15px; }
+  .goal.pb .v { color: #57AB5A; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block;
+    margin-bottom: 6px;
+    color: #9DA7B3;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .field input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: #1E2227;
+    color: #E6EDF3;
+    font: inherit;
+    font-size: 16px;
+  }
+  .hint { margin: -4px 0 12px; color: #6E7781; font-size: 12px; }
+  .actions { display: flex; gap: 8px; margin-top: 8px; }
+  .btn {
+    flex: 1;
+    height: 44px;
+    border-radius: 8px;
+    border: 1px solid #373E47;
+    font: inherit;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .btn.ghost { background: transparent; color: #E6EDF3; }
+  .btn.primary { background: #E6EDF3; color: #1E2227; border-color: #E6EDF3; }
+</style>
+</head>
+<body>
+  <div class="scrim">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="title-row">
+        <span class="marker"></span>
+        <h3>Log Pull-ups</h3>
+      </div>
+      <p class="lead">Today’s session · enter how many reps you got, and how long you lasted.</p>
+
+      <div class="goals">
+        <div class="goal">
+          <div class="k">Time</div>
+          <div class="v">45 m</div>
+        </div>
+        <div class="goal">
+          <div class="k">Min</div>
+          <div class="v">72</div>
+        </div>
+        <div class="goal pb">
+          <div class="k">PB</div>
+          <div class="v">86</div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Reps</label>
+          <input type="text" value="90" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Minutes</label>
+          <input type="text" value="45" inputmode="numeric">
+        </div>
+      </div>
+      <p class="hint">Minutes default to the Settings target (45). Change if you stopped early or went longer.</p>
+
+      <div class="field">
+        <label>Date</label>
+        <input type="text" value="Wed, Dec 2, 2026">
+      </div>
+
+      <div class="actions">
+        <button class="btn ghost">Cancel</button>
+        <button class="btn primary">Save session</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

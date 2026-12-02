@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Fitness — desktop</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 1440px;
+    height: 900px;
+    background: #1E2227;
+    color: #E6EDF3;
+    font: 14px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .app { height: 100%; display: flex; flex-direction: column; }
+
+  .toolbar {
+    height: 52px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 0 16px;
+    background: #24292F;
+    border-bottom: 1px solid #373E47;
+  }
+  .logo { width: 22px; height: 22px; display: block; flex: none; }
+  .name { font-weight: 600; font-size: 14px; }
+  .vdiv { width: 1px; height: 20px; background: #373E47; margin: 0 6px; flex: none; }
+  .toolbar-date { color: #9DA7B3; font-size: 13px; }
+  .toolbar-actions { margin-left: auto; display: flex; gap: 8px; }
+  .menu-btn {
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: transparent;
+    color: #E6EDF3;
+    font-size: 13px;
+  }
+  .menu-btn.icon-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: #9DA7B3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .menu-btn.icon-btn svg { width: 26px; height: 26px; display: block; }
+
+  .columns { display: flex; flex: 1; min-height: 0; }
+  .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+  .pane-list { width: 460px; border-right: 1px solid #373E47; }
+  .pane-detail { flex: 1; }
+
+  .pane-head {
+    flex: none;
+    padding: 14px 20px 10px;
+    border-bottom: 1px solid #373E47;
+  }
+  h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .sub { color: #9DA7B3; font-size: 12px; margin-top: 2px; }
+
+  .today {
+    margin: 12px 16px 0;
+    padding: 10px 12px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: #24292F;
+  }
+  .today .k { color: #9DA7B3; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .today .v { margin-top: 4px; font-weight: 600; }
+  .today .meta { margin-top: 2px; color: #9DA7B3; font-size: 12px; }
+
+  .rows { list-style: none; margin: 0; padding: 8px 0 80px; overflow: auto; flex: 1; }
+  .rows li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid #2A313A;
+  }
+  .rows li.on { background: #1B3354; }
+  .marker {
+    width: 8px;
+    align-self: stretch;
+    margin: 2px 0;
+    border-radius: 4px;
+    flex: none;
+  }
+  .ex-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .ex-name { font-weight: 600; font-size: 14px; }
+  .days { display: flex; gap: 4px; }
+  .day {
+    width: 22px; height: 22px;
+    border-radius: 5px;
+    border: 1px solid #373E47;
+    color: #6E7781;
+    font-size: 10px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+  .day.on { background: #2D333B; border-color: #6E7781; color: #E6EDF3; }
+  .day.today-on { background: #E6EDF3; border-color: #E6EDF3; color: #1E2227; }
+  .targets { display: flex; flex-wrap: wrap; gap: 8px 12px; color: #9DA7B3; font-size: 12px; }
+  .targets b { color: #E6EDF3; font-weight: 600; }
+  .targets .pb b { color: #57AB5A; }
+  .log-btn {
+    width: 36px; height: 36px;
+    margin-top: 2px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: #2D333B;
+    color: #E6EDF3;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .log-btn svg { width: 18px; height: 18px; }
+
+  .fab {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    width: 56px;
+    height: 56px;
+    border: 0;
+    border-radius: 16px;
+    background: #E6EDF3;
+    color: #1E2227;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fab svg { width: 22px; height: 22px; }
+
+  .detail-top {
+    padding: 18px 24px 8px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .detail-top .marker { width: 8px; align-self: stretch; border-radius: 4px; background: #4493F8; }
+  .detail-top h1 { font-size: 22px; }
+  .explain {
+    margin: 0 24px 14px;
+    padding: 12px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: #24292F;
+    color: #9DA7B3;
+    font-size: 13px;
+  }
+  .explain strong { color: #E6EDF3; }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 0 24px 14px;
+  }
+  .block {
+    padding: 12px;
+    border: 1px solid #373E47;
+    border-radius: 10px;
+    background: #24292F;
+  }
+  .block h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #9DA7B3;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .stat {
+    padding: 10px;
+    border: 1px solid #373E47;
+    border-radius: 8px;
+    background: #1E2227;
+  }
+  .stat .k { color: #9DA7B3; font-size: 11px; }
+  .stat .v { margin-top: 2px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .stat .u { color: #9DA7B3; font-size: 11px; margin-top: 2px; }
+  .stat.goal .v { color: #57AB5A; }
+
+  .target-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #1E2227;
+    border: 1px solid #373E47;
+    margin-bottom: 8px;
+  }
+  .target-row:last-child { margin-bottom: 0; }
+  .target-row .label { color: #9DA7B3; font-size: 13px; }
+  .target-row .val { font-weight: 700; font-size: 15px; }
+  .target-row.pb .val { color: #57AB5A; }
+
+  .chart-wrap {
+    margin: 0 24px 14px;
+    padding: 14px;
+    border: 1px solid #373E47;
+    border-radius: 10px;
+    background: #24292F;
+  }
+  .chart {
+    height: 180px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #373E47;
+  }
+  .bar {
+    flex: 1;
+    border-radius: 5px 5px 0 0;
+    background: #4493F8;
+    opacity: 0.85;
+  }
+  .bar.best { background: #57AB5A; opacity: 1; }
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    color: #6E7781;
+    font-size: 11px;
+  }
+
+  .history-head { padding: 4px 24px 8px; }
+  .history-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .history { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; }
+  .history li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 24px;
+    border-bottom: 1px solid #2A313A;
+  }
+  .h-date { width: 88px; color: #9DA7B3; font-size: 13px; flex: none; }
+  .h-main { flex: 1; font-weight: 600; }
+  .h-main small { display: block; font-weight: 400; color: #9DA7B3; font-size: 12px; margin-top: 1px; }
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #57AB5A;
+    border: 1px solid #3D6B40;
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 8px;
+  }
+  .vs { font-size: 12px; color: #9DA7B3; width: 100px; text-align: right; }
+  .vs b.ok { color: #57AB5A; }
+  .vs b.miss { color: #F47067; }
+
+  .log-cta {
+    position: absolute;
+    right: 24px;
+    bottom: 20px;
+    height: 48px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 14px;
+    background: #E6EDF3;
+    color: #1E2227;
+    font: inherit;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <svg class="logo" viewBox="29 23 62 76" aria-hidden="true">
+        <path d="M33.4 37.2 C46 37.2 53 33.7 60 28.1 C67 33.7 74 37.2 86.6 37.2 L86.6 58.9 C86.6 77.1 75.4 88.3 60 93.9 C44.6 88.3 33.4 77.1 33.4 58.9 Z" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+        <g fill="#FFFFFF">
+          <rect x="45" y="54" width="6" height="14" rx="1.8"/>
+          <rect x="69" y="54" width="6" height="14" rx="1.8"/>
+          <rect x="50.5" y="56.5" width="4" height="9" rx="1.2"/>
+          <rect x="65.5" y="56.5" width="4" height="9" rx="1.2"/>
+          <rect x="54" y="59" width="12" height="4" rx="1.2"/>
+        </g>
+      </svg>
+      <span class="name">My Fitness</span>
+      <span class="vdiv"></span>
+      <span class="toolbar-date">Wednesday, Dec 2</span>
+      <div class="toolbar-actions">
+        <button class="menu-btn">This device ▾</button>
+        <button class="menu-btn icon-btn" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.3.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="columns">
+      <div class="pane pane-list">
+        <div class="pane-head">
+          <h1>TUT 100</h1>
+          <div class="sub">Schedule · last month sets min / PB targets</div>
+        </div>
+        <div class="today">
+          <div class="k">Today · Wednesday</div>
+          <div class="v">Pull-ups</div>
+          <div class="meta">45 min · min 72 · PB 86</div>
+        </div>
+        <ul class="rows">
+          <li class="on">
+            <span class="marker" style="background:#4493F8"></span>
+            <div class="ex-body">
+              <div class="ex-name">Pull-ups</div>
+              <div class="days">
+                <span class="day">M</span><span class="day">T</span><span class="day today-on">W</span><span class="day">T</span><span class="day">F</span><span class="day">S</span><span class="day">S</span>
+              </div>
+              <div class="targets"><span>Min <b>72</b></span><span class="pb">PB <b>86</b></span><span>45 min</span></div>
+            </div>
+            <button class="log-btn" aria-label="Log"><svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
+          </li>
+          <li>
+            <span class="marker" style="background:#57AB5A"></span>
+            <div class="ex-body">
+              <div class="ex-name">Push-ups</div>
+              <div class="days">
+                <span class="day on">M</span><span class="day">T</span><span class="day">W</span><span class="day">T</span><span class="day">F</span><span class="day">S</span><span class="day">S</span>
+              </div>
+              <div class="targets"><span>Min <b>180</b></span><span class="pb">PB <b>214</b></span><span>45 min</span></div>
+            </div>
+            <button class="log-btn" aria-label="Log"><svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
+          </li>
+          <li>
+            <span class="marker" style="background:#E3B341"></span>
+            <div class="ex-body">
+              <div class="ex-name">Dips</div>
+              <div class="days">
+                <span class="day">M</span><span class="day on">T</span><span class="day">W</span><span class="day">T</span><span class="day">F</span><span class="day">S</span><span class="day">S</span>
+              </div>
+              <div class="targets"><span>Min <b>98</b></span><span class="pb">PB <b>120</b></span><span>45 min</span></div>
+            </div>
+            <button class="log-btn" aria-label="Log"><svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
+          </li>
+          <li>
+            <span class="marker" style="background:#F47067"></span>
+            <div class="ex-body">
+              <div class="ex-name">Squats</div>
+              <div class="days">
+                <span class="day">M</span><span class="day">T</span><span class="day">W</span><span class="day on">T</span><span class="day">F</span><span class="day">S</span><span class="day">S</span>
+              </div>
+              <div class="targets"><span>Min <b>260</b></span><span class="pb">PB <b>310</b></span><span>45 min</span></div>
+            </div>
+            <button class="log-btn" aria-label="Log"><svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
+          </li>
+          <li>
+            <span class="marker" style="background:#BC8CFF"></span>
+            <div class="ex-body">
+              <div class="ex-name">Hanging knee raises</div>
+              <div class="days">
+                <span class="day">M</span><span class="day">T</span><span class="day">W</span><span class="day">T</span><span class="day on">F</span><span class="day">S</span><span class="day">S</span>
+              </div>
+              <div class="targets"><span>Min <b>70</b></span><span class="pb">PB <b>95</b></span><span>45 min</span></div>
+            </div>
+            <button class="log-btn" aria-label="Log"><svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
+          </li>
+          <li>
+            <span class="marker" style="background:#39D0D0"></span>
+            <div class="ex-body">
+              <div class="ex-name">Inverted rows</div>
+              <div class="days">
+                <span class="day">M</span><span class="day">T</span><span class="day">W</span><span class="day">T</span><span class="day">F</span><span class="day on">S</span><span class="day">S</span>
+              </div>
+              <div class="targets"><span>Min <b>—</b></span><span class="pb">PB <b>—</b></span><span>45 min</span></div>
+            </div>
+            <button class="log-btn" aria-label="Log"><svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
+          </li>
+        </ul>
+        <button class="fab" aria-label="Add exercise">
+          <svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="pane pane-detail">
+        <div class="detail-top">
+          <span class="marker"></span>
+          <div>
+            <h1>Pull-ups</h1>
+            <div class="sub">Scheduled Wed · session 45 min</div>
+          </div>
+        </div>
+        <div class="explain">
+          From <strong>last month</strong>: average → <strong>min target (72)</strong>, best → <strong>PB target (86)</strong>. Time target from Settings.
+        </div>
+
+        <div class="grid2">
+          <div class="block">
+            <h2>Last month · Nov</h2>
+            <div class="stats">
+              <div class="stat"><div class="k">Lowest</div><div class="v">58</div><div class="u">reps</div></div>
+              <div class="stat"><div class="k">Average</div><div class="v">72</div><div class="u">→ min</div></div>
+              <div class="stat goal"><div class="k">PB</div><div class="v">86</div><div class="u">→ target</div></div>
+            </div>
+          </div>
+          <div class="block">
+            <h2>Your targets now</h2>
+            <div class="target-row"><span class="label">Time</span><span class="val">45 min</span></div>
+            <div class="target-row"><span class="label">Min</span><span class="val">72 reps</span></div>
+            <div class="target-row pb"><span class="label">PB</span><span class="val">86 reps</span></div>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <div class="block" style="border:0;padding:0;background:transparent">
+            <h2>Reps · last month</h2>
+          </div>
+          <div class="chart">
+            <div class="bar" style="height:52%"></div>
+            <div class="bar" style="height:60%"></div>
+            <div class="bar" style="height:48%"></div>
+            <div class="bar" style="height:68%"></div>
+            <div class="bar" style="height:74%"></div>
+            <div class="bar" style="height:70%"></div>
+            <div class="bar best" style="height:92%"></div>
+            <div class="bar" style="height:80%"></div>
+          </div>
+          <div class="axis"><span>Nov 1</span><span>Nov 28</span></div>
+        </div>
+
+        <div class="history-head"><h2>Recent sessions</h2></div>
+        <ul class="history">
+          <li>
+            <div class="h-date">Nov 28</div>
+            <div class="h-main">86 reps <span class="badge">PB</span><small>42 minutes</small></div>
+            <div class="vs">vs min <b class="ok">+14</b></div>
+          </li>
+          <li>
+            <div class="h-date">Nov 21</div>
+            <div class="h-main">82 reps<small>40 minutes</small></div>
+            <div class="vs">vs min <b class="ok">+10</b></div>
+          </li>
+          <li>
+            <div class="h-date">Nov 14</div>
+            <div class="h-main">68 reps<small>45 minutes</small></div>
+            <div class="vs">vs min <b class="miss">−4</b></div>
+          </li>
+        </ul>
+
+        <button class="log-cta">
+          <svg viewBox="0 0 16 16" width="18" height="18"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+          Log session
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

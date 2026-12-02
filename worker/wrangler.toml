@@ -1,0 +1,12 @@
+name = "my-fitness-auth"
+main = "src/index.ts"
+compatibility_date = "2025-11-01"
+
+# Namespace title in Cloudflare: MY_FITNESS_SESSIONS (binding name stays SESSIONS)
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "4025dd5cafd143699c017a1aa54b6a48"
+preview_id = "db144a86de4c4f44aa94cd5f80c9ea85"
+
+[vars]
+ALLOWED_ORIGINS = "http://127.0.0.1:5175,http://localhost:5175,http://127.0.0.1:5173,http://localhost:5173,https://myfitness.horothenic.com"

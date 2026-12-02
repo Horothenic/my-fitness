@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Input 1 — inline</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 390px; height: 844px;
+    background: #1E2227; color: #E6EDF3;
+    font: 14px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+  }
+  .app { height: 100%; display: flex; flex-direction: column; }
+  .toolbar {
+    height: 52px; flex: none; display: flex; align-items: center; gap: 10px;
+    padding: 0 16px; background: #24292F; border-bottom: 1px solid #373E47;
+  }
+  .name { font-weight: 600; }
+  .pill {
+    margin-left: auto; padding: 4px 8px; border-radius: 999px;
+    background: #0969DA; color: #fff; font-size: 11px; font-weight: 700;
+  }
+  .body { padding: 20px 16px; }
+  h1 { margin: 0 0 8px; font-size: 18px; }
+  p { margin: 0 0 16px; color: #9DA7B3; font-size: 13px; }
+  .entry-rows {
+    list-style: none; margin: 0; padding: 0; border: 1px solid #373E47;
+    border-radius: 10px; overflow: hidden; background: #2D333B;
+  }
+  .entry-row { display: flex; align-items: center; gap: 12px; padding: 14px; }
+  .entry-row + .entry-row { border-top: 1px solid #373E47; }
+  .marker { width: 8px; height: 36px; border-radius: 4px; background: #4493F8; }
+  .copy { flex: 1; }
+  .copy strong { display: block; }
+  .copy span { color: #9DA7B3; font-size: 12px; }
+  .fields { display: flex; gap: 8px; }
+  .fields label { display: flex; flex-direction: column; gap: 4px; color: #6E7781; font-size: 10px; font-weight: 600; }
+  .fields input {
+    width: 64px; height: 40px; border: 1px solid #373E47; border-radius: 8px;
+    background: #1E2227; color: #E6EDF3; text-align: center; font: inherit; font-weight: 700; font-size: 16px;
+  }
+  .fields input:focus { outline: 2px solid #4493F8; border-color: transparent; }
+  .saved {
+    margin-top: 14px; padding: 10px 12px; border-radius: 8px; border: 1px solid #3D6B40;
+    background: #1B3320; color: #57AB5A; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar"><span class="name">Input option 1</span><span class="pill">inline</span></div>
+    <div class="body">
+      <h1>Inline on today’s row</h1>
+      <p>No modal. Type reps (minutes default 45, editable). On blur/Enter → saved → charts, min/PB, week all update.</p>
+      <ul class="entry-rows">
+        <li class="entry-row">
+          <span class="marker"></span>
+          <div class="copy">
+            <strong>Pull-ups</strong>
+            <span>Min 72 · PB 86</span>
+          </div>
+          <div class="fields">
+            <label>Reps<input value="90" inputmode="numeric"></label>
+            <label>Min<input value="45" inputmode="numeric"></label>
+          </div>
+        </li>
+      </ul>
+      <div class="saved">Saved · Progress + exercise detail + month targets refreshed</div>
+    </div>
+  </div>
+</body>
+</html>
