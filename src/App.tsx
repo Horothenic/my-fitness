@@ -3,23 +3,27 @@ import {
   emptyFitnessDocument,
   fitnessDocumentFromState,
   fitnessHasData,
+  parseFitnessDocument,
   serializeFitness,
+  serializeFitnessComparable,
   type FitnessDocument,
 } from "./document"
 import {
   claimDriveSessionFromUrl,
   clearDriveToken,
+  commitDriveFitness,
   currentDriveToken,
   driveConfigured,
   driveErrorMessage,
   driveNeedsSignIn,
   driveSignInCancelled,
   driveTokenForSave,
+  driveTokenFresh,
   ensureDriveToken,
+  hasDriveSession,
   loadGoogleIdentity,
   openDriveFitness,
   requestDriveToken,
-  uploadDriveFile,
   type DriveSync,
 } from "./drive"
 import { CheckIcon, PlusIcon, SettingsIcon } from "./Icons"
@@ -120,11 +124,36 @@ export function App() {
   const sourceRef = useRef(source)
   const driveFileRef = useRef<StoredDriveFile | null>(loadDriveFile())
   const driveBaseRef = useRef<string | null>(loadDriveBase())
+  const updatedAtRef = useRef(
+    (() => {
+      const base = loadDriveBase()
+      if (!base) return ""
+      return parseFitnessDocument(base)?.updatedAt ?? ""
+    })(),
+  )
   const pendingDriveDoc = useRef<FitnessDocument | null>(null)
   const conflictRef = useRef(false)
   const saveGen = useRef(0)
   const connectGen = useRef(0)
   const skipNextUpload = useRef(false)
+
+  function currentDocument(): FitnessDocument {
+    return fitnessDocumentFromState({
+      exercises,
+      entries,
+      defaultMinutes,
+      updatedAt: updatedAtRef.current,
+    })
+  }
+
+  function storedDocument(): FitnessDocument {
+    return fitnessDocumentFromState({
+      exercises: loadExercises(),
+      entries: loadEntries(),
+      defaultMinutes: loadDefaultMinutes(),
+      updatedAt: updatedAtRef.current,
+    })
+  }
 
   useEffect(() => {
     sourceRef.current = source
@@ -158,6 +187,7 @@ export function App() {
   function applyDocument(doc: FitnessDocument) {
     skipNextUpload.current = true
     rememberEmptyFitness(doc.exercises.length === 0)
+    updatedAtRef.current = doc.updatedAt ?? ""
     setExercises(doc.exercises)
     setEntries(pruneOldEntries(doc.entries))
     setDefaultMinutes(doc.defaultMinutes)
@@ -176,12 +206,13 @@ export function App() {
       return
     }
     if (sync.kind === "in-sync") {
+      const doc = sync.document ?? browserDoc
       driveBaseRef.current = sync.base
       conflictRef.current = false
       pendingDriveDoc.current = null
       setDriveBanner(null)
-      applyDocument(browserDoc)
-      saveDriveSynced(browserDoc, sync.link, sync.base)
+      applyDocument(doc)
+      saveDriveSynced(doc, sync.link, sync.base)
       return
     }
     conflictRef.current = true
@@ -198,27 +229,30 @@ export function App() {
     try {
       const token = await ensureDriveToken(retrySignIn)
       if (!token || sourceRef.current !== "drive") {
-        if (!token && retrySignIn) {
+        // Soft wake: only ask for login when the Worker session is actually gone.
+        if (!token && retrySignIn && !hasDriveSession()) {
           setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to update this routine." })
         }
         return
       }
-      const doc = fitnessDocumentFromState({
-        exercises: loadExercises(),
-        entries: loadEntries(),
-        defaultMinutes: loadDefaultMinutes(),
-      })
+      const doc = storedDocument()
       const sync = await openDriveFitness(token, doc, driveFileRef.current, driveBaseRef.current)
       if (sourceRef.current !== "drive" || conflictRef.current) return
       applyDriveSync(sync, doc)
     } catch (error) {
       if (driveNeedsSignIn(error)) {
-        clearDriveToken()
-        if (retrySignIn || manual) {
+        if (!hasDriveSession()) {
+          clearDriveToken()
+          if (retrySignIn || manual) {
+            setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to update this routine." })
+          }
+        } else if (manual) {
           setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to update this routine." })
         }
-      } else if ((manual || retrySignIn) && currentDriveToken()) {
-        setDriveBanner({ kind: "error", message: driveErrorMessage(error, "Could not update from Google Drive.") })
+      } else if ((manual || retrySignIn) && (currentDriveToken() || hasDriveSession())) {
+        if (manual) {
+          setDriveBanner({ kind: "error", message: driveErrorMessage(error, "Could not update from Google Drive.") })
+        }
       }
     }
   }
@@ -232,20 +266,18 @@ export function App() {
       const token = await ensureDriveToken(true)
       if (connectGen.current !== gen || sourceRef.current !== "drive") return
       if (!token) {
-        setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to update this routine." })
+        if (!hasDriveSession()) {
+          setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to update this routine." })
+        }
         return
       }
       try {
-        const doc = fitnessDocumentFromState({
-          exercises: loadExercises(),
-          entries: loadEntries(),
-          defaultMinutes: loadDefaultMinutes(),
-        })
+        const doc = storedDocument()
         const sync = await openDriveFitness(token, doc, driveFileRef.current, driveBaseRef.current)
         if (connectGen.current !== gen || sourceRef.current !== "drive") return
         applyDriveSync(sync, doc)
       } catch (error) {
-        if (driveNeedsSignIn(error)) {
+        if (driveNeedsSignIn(error) && !hasDriveSession()) {
           clearDriveToken()
           setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to update this routine." })
         }
@@ -257,7 +289,8 @@ export function App() {
     const onVisible = () => {
       if (document.visibilityState !== "visible") return
       if (sourceRef.current !== "drive") return
-      void pullFromDrive({ retrySignIn: true })
+      // Soft wake: renew silently when possible; only escalate if the session is gone.
+      void pullFromDrive({ retrySignIn: !driveTokenFresh() })
     }
     document.addEventListener("visibilitychange", onVisible)
     window.addEventListener("focus", onVisible)
@@ -280,18 +313,33 @@ export function App() {
         const link = driveFileRef.current
         if (!link || sourceRef.current !== "drive") return
         const token = await driveTokenForSave()
-        if (!token || saveGen.current !== gen || sourceRef.current !== "drive") return
-        const doc = fitnessDocumentFromState({ exercises, entries, defaultMinutes })
-        const text = serializeFitness(doc)
+        if (!token || saveGen.current !== gen || sourceRef.current !== "drive") {
+          if (!token && !hasDriveSession()) {
+            setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to save changes." })
+          }
+          return
+        }
+        const doc = fitnessDocumentFromState({
+          exercises,
+          entries,
+          defaultMinutes,
+          updatedAt: updatedAtRef.current,
+        })
         try {
-          await uploadDriveFile(token, link.id, doc)
+          const committed = await commitDriveFitness(token, link, doc, driveBaseRef.current)
           if (saveGen.current !== gen || sourceRef.current !== "drive") return
-          driveBaseRef.current = text
-          saveDriveSynced(doc, link, text)
+          driveBaseRef.current = committed.base
+          updatedAtRef.current = committed.document.updatedAt
+          if (serializeFitnessComparable(doc) !== serializeFitnessComparable(committed.document)) {
+            applyDocument(committed.document)
+          } else {
+            updatedAtRef.current = committed.document.updatedAt
+          }
+          saveDriveSynced(committed.document, link, committed.base)
           setDriveBanner(null)
         } catch (error) {
           if (driveNeedsSignIn(error)) {
-            clearDriveToken()
+            if (!hasDriveSession()) clearDriveToken()
             setDriveBanner({ kind: "signin", message: "Sign in to Google Drive to save changes." })
           } else {
             setDriveBanner({ kind: "error", message: driveErrorMessage(error, "Could not save to Google Drive.") })
@@ -314,14 +362,18 @@ export function App() {
     try {
       const token = await requestDriveToken("select_account")
       if (connectGen.current !== gen) return
-      const localDoc = fitnessDocumentFromState({ exercises, entries, defaultMinutes })
+      if (sourceRef.current === "drive") {
+        await finishDriveConnect(token, currentDocument(), gen, driveFileRef.current, driveBaseRef.current)
+        return
+      }
+      const localDoc = currentDocument()
       if (fitnessHasData(localDoc)) {
         // Ask before uploading or wiping whatever is already in this browser.
         setConnectingDrive(false)
         setDriveConnectChoice({ token, gen })
         return
       }
-      await finishDriveConnect(token, { ...emptyFitnessDocument(), defaultMinutes }, gen)
+      await finishDriveConnect(token, { ...emptyFitnessDocument(), defaultMinutes, updatedAt: "" }, gen)
     } catch (error) {
       if (!driveSignInCancelled(error)) {
         setDriveNote(driveErrorMessage(error, "Could not connect Google Drive."))
@@ -330,19 +382,24 @@ export function App() {
     }
   }
 
-  async function finishDriveConnect(token: string, doc: FitnessDocument, gen: number) {
+  async function finishDriveConnect(
+    token: string,
+    doc: FitnessDocument,
+    gen: number,
+    link: StoredDriveFile | null = null,
+    base: string | null = null,
+  ) {
     setConnectingDrive(true)
     setDriveConnectChoice(null)
     try {
       if (connectGen.current !== gen) return
       if (!fitnessHasData(doc)) rememberEmptyFitness(true)
-      const sync = await openDriveFitness(token, doc, null, null)
+      const sync = await openDriveFitness(token, doc, link, base)
       if (connectGen.current !== gen) return
       sourceRef.current = "drive"
       setSource("drive")
       saveSource("drive")
       applyDriveSync(sync, doc)
-      if (sync.kind === "in-sync" && !fitnessHasData(doc)) applyDocument(doc)
       setSelectedId(null)
       setSettingsOpen(false)
     } catch (error) {
@@ -378,20 +435,22 @@ export function App() {
 
   async function keepLocalConflict() {
     const link = driveFileRef.current
-    const doc = fitnessDocumentFromState({ exercises, entries, defaultMinutes })
     if (!link) return
     try {
-      const token = await driveTokenForSave()
-      if (!token) throw new Error("auth")
-      await uploadDriveFile(token, link.id, doc)
-      const base = serializeFitness(doc)
-      driveBaseRef.current = base
+      const token = currentDriveToken() ?? (await requestDriveToken("select_account"))
+      const doc = currentDocument()
+      const committed = await commitDriveFitness(token, link, doc, driveBaseRef.current)
+      saveGen.current += 1
+      driveBaseRef.current = committed.base
       conflictRef.current = false
       pendingDriveDoc.current = null
-      saveDriveSynced(doc, link, base)
+      applyDocument(committed.document)
+      saveDriveSynced(committed.document, link, committed.base)
       setDriveBanner(null)
     } catch (error) {
-      setDriveBanner({ kind: "error", message: driveErrorMessage(error, "Could not keep the browser copy.") })
+      if (!driveSignInCancelled(error)) {
+        setDriveBanner({ kind: "error", message: driveErrorMessage(error, "Could not keep the browser copy.") })
+      }
     }
   }
 
@@ -400,6 +459,7 @@ export function App() {
     const link = driveFileRef.current
     if (!pending || !link) return
     const base = serializeFitness(pending)
+    saveGen.current += 1
     driveBaseRef.current = base
     conflictRef.current = false
     pendingDriveDoc.current = null
@@ -631,16 +691,12 @@ export function App() {
           onFresh={() =>
             void finishDriveConnect(
               driveConnectChoice.token,
-              { ...emptyFitnessDocument(), defaultMinutes },
+              { ...emptyFitnessDocument(), defaultMinutes, updatedAt: "" },
               driveConnectChoice.gen,
             )
           }
           onUseLocal={() =>
-            void finishDriveConnect(
-              driveConnectChoice.token,
-              fitnessDocumentFromState({ exercises, entries, defaultMinutes }),
-              driveConnectChoice.gen,
-            )
+            void finishDriveConnect(driveConnectChoice.token, currentDocument(), driveConnectChoice.gen)
           }
         />
       )}

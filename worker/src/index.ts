@@ -140,8 +140,13 @@ async function refreshAccess(request: Request, env: Env): Promise<Response> {
     error?: string
   }
   if (!tokenResponse.ok || !tokens.access_token) {
-    await env.SESSIONS.delete(`session:${sessionId}`)
-    throw new Error("auth")
+    // Only drop the stored refresh session on definitive auth death — not network/Google blips.
+    const fatal =
+      tokens.error === "invalid_grant" ||
+      tokens.error === "invalid_client" ||
+      tokens.error === "unauthorized_client"
+    if (fatal) await env.SESSIONS.delete(`session:${sessionId}`)
+    throw new Error(fatal ? "auth" : "network")
   }
   if (tokens.refresh_token) {
     await env.SESSIONS.put(`session:${sessionId}`, JSON.stringify({ refreshToken: tokens.refresh_token }), {
