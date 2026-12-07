@@ -140,6 +140,10 @@ button, input, select { font: inherit; color: inherit; }
   to { transform: rotate(360deg); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .menu-btn.icon-btn.busy svg { animation: none; }
+}
+
 .segment {
   flex: none;
   display: flex;
