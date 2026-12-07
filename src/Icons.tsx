@@ -9,6 +9,21 @@ export function SettingsIcon() {
   )
 }
 
+export function RefreshIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M19.5 12a7.5 7.5 0 1 1-2.1-5.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path d="M19.5 4.8v4.4h-4.4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function PlusIcon() {
   return (
     <svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true">

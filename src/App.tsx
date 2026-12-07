@@ -26,7 +26,7 @@ import {
   requestDriveToken,
   type DriveSync,
 } from "./drive"
-import { CheckIcon, PlusIcon, SettingsIcon } from "./Icons"
+import { CheckIcon, PlusIcon, RefreshIcon, SettingsIcon } from "./Icons"
 import {
   keepEmptyFitness,
   loadDefaultMinutes,
@@ -119,6 +119,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [logging, setLogging] = useState<{ exercise: Exercise; date: string } | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Exercise | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
   const deletePopup = usePopupExit(() => setPendingDelete(null))
 
   const sourceRef = useRef(source)
@@ -136,6 +137,7 @@ export function App() {
   const saveGen = useRef(0)
   const connectGen = useRef(0)
   const skipNextUpload = useRef(false)
+  const refreshingRef = useRef(false)
 
   function currentDocument(): FitnessDocument {
     return fitnessDocumentFromState({
@@ -254,6 +256,24 @@ export function App() {
           setDriveBanner({ kind: "error", message: driveErrorMessage(error, "Could not update from Google Drive.") })
         }
       }
+    }
+  }
+
+  async function refreshFromSource() {
+    if (refreshingRef.current || connectingDrive) return
+    refreshingRef.current = true
+    setRefreshing(true)
+    try {
+      if (sourceRef.current === "drive") {
+        await pullFromDrive({ manual: true, retrySignIn: true })
+      } else {
+        setExercises(loadExercises())
+        setEntries(loadEntries())
+        setDefaultMinutes(loadDefaultMinutes())
+      }
+    } finally {
+      refreshingRef.current = false
+      setRefreshing(false)
     }
   }
 
@@ -499,6 +519,16 @@ export function App() {
         <span className="toolbar-date long">{toolbarDate}</span>
         <span className="toolbar-date short">{toolbarShort}</span>
         <div className="toolbar-actions">
+          <button
+            type="button"
+            className={["menu-btn icon-btn", refreshing ? "busy" : ""].filter(Boolean).join(" ")}
+            aria-label="Refresh"
+            aria-busy={refreshing}
+            disabled={refreshing}
+            onClick={() => void refreshFromSource()}
+          >
+            <RefreshIcon />
+          </button>
           <button
             type="button"
             className="menu-btn icon-btn"
