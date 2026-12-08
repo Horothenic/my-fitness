@@ -35,8 +35,8 @@ Do these steps on the machine that already holds the Google Cloud / Cloudflare s
 2. User type: External (or Internal if you have Workspace).
 3. App name: **My Fitness**. Support email: yours.
 4. Scopes: add `https://www.googleapis.com/auth/drive.file` if it is not already there.
-5. While the app is in **Testing**, add every Google account that will sign in as a **test user**.
-6. Publish only when you are ready for a wider audience; Testing is enough for family use.
+5. While the app is in **Testing**, add every Google account that will sign in as a **test user** — and know that Google **expires refresh tokens after 7 days** in Testing. Publish the app (**Production**) when you want stay-signed-in to last months.
+6. Testing is enough for family smoke checks; Production is what keeps phones signed in past a week.
 
 #### 3. OAuth client (Web application)
 
@@ -87,6 +87,8 @@ npx wrangler secret put GOOGLE_CLIENT_SECRET
 
 npx wrangler deploy
 ```
+
+GitHub Pages only ships the frontend. After merging Worker auth changes, redeploy from this machine with `cd worker && npx wrangler deploy` — Pages alone will not update `my-fitness-auth`.
 
 Note the Worker URL (expected: `https://my-fitness-auth.horothenic.workers.dev`). Hit `/` in a browser — you should see `{"ok":true,"service":"my-fitness-auth"}`.
 
