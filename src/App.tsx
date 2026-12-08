@@ -278,7 +278,7 @@ export function App() {
   }
 
   useEffect(() => {
-    claimDriveSessionFromUrl()
+    void claimDriveSessionFromUrl()
     if (driveConfigured()) void loadGoogleIdentity().catch(() => undefined)
     if (loadSource() !== "drive") return
     const gen = ++connectGen.current
