@@ -166,6 +166,12 @@ export type DayGroup = {
   exercises: Exercise[]
 }
 
+/** Exercises scheduled on a calendar day, in routine order. */
+export function exercisesForDate(exercises: Exercise[], iso: string): Exercise[] {
+  const weekday = weekdayFromIso(iso)
+  return exercises.filter((exercise) => exercise.days.includes(weekday))
+}
+
 /** Group scheduled exercises by day for the current week, Mon→Sun. */
 export function groupWeekByDay(exercises: Exercise[], aroundIso: string): DayGroup[] {
   return weekDates(aroundIso).map((date) => {
@@ -173,7 +179,7 @@ export function groupWeekByDay(exercises: Exercise[], aroundIso: string): DayGro
     return {
       date,
       weekday,
-      exercises: exercises.filter((exercise) => exercise.days.includes(weekday)),
+      exercises: exercisesForDate(exercises, date),
     }
   }).filter((group) => group.exercises.length > 0)
 }

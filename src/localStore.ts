@@ -8,6 +8,7 @@ const SOURCE_KEY = "my-fitness-source"
 const DRIVE_FILE_KEY = "my-fitness-drive-file"
 const DRIVE_BASE_KEY = "my-fitness-drive-base"
 const KEEP_EMPTY_KEY = "my-fitness-keep-empty"
+const FOCUS_DAY_KEY = "my-fitness-focus-day"
 
 export type SourceId = "browser" | "drive"
 export type StoredDriveFile = { id: string; name: string }
@@ -82,6 +83,24 @@ export function loadSource(): SourceId {
 export function saveSource(source: SourceId) {
   try {
     localStorage.setItem(SOURCE_KEY, source)
+  } catch {
+    /* private window */
+  }
+}
+
+/** Last calendar day we auto-focused Progress on (YYYY-MM-DD). */
+export function loadFocusDay(): string | null {
+  try {
+    const value = localStorage.getItem(FOCUS_DAY_KEY)
+    return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+export function saveFocusDay(day: string) {
+  try {
+    localStorage.setItem(FOCUS_DAY_KEY, day)
   } catch {
     /* private window */
   }
