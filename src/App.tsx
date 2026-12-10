@@ -54,10 +54,12 @@ import {
   entryForDay,
   exercisesForDate,
   formatGroupDay,
+  formatLadder,
   formatShortToolbarDate,
   formatToolbarDate,
   groupWeekByDay,
   isoDate,
+  LADDER_GOAL,
   newId,
   nextExerciseColor,
   parsePositiveInt,
@@ -67,6 +69,7 @@ import {
   WEEKDAY_NAMES,
   type Entry,
   type Exercise,
+  type LadderMark,
   type Weekday,
 } from "./model"
 import { ColorDialog } from "./Pickers"
@@ -515,12 +518,18 @@ export function App() {
   const groups = useMemo(() => groupWeekByDay(exercises, today), [exercises, today])
   const selected = exercises.find((exercise) => exercise.id === selectedId) ?? null
 
-  function upsertEntry(exerciseId: string, date: string, reps: number, minutes: number) {
+  function upsertEntry(exerciseId: string, date: string, reps: number, minutes: number, ladder?: LadderMark) {
     setEntries((current) => {
       const existing = current.find((entry) => entry.exerciseId === exerciseId && entry.date === date)
       const next = existing
-        ? current.map((entry) => (entry.id === existing.id ? { ...entry, reps, minutes } : entry))
-        : [{ id: newId(), exerciseId, date, reps, minutes }, ...current]
+        ? current.map((entry) => {
+            if (entry.id !== existing.id) return entry
+            const updated: Entry = { ...entry, reps, minutes }
+            if (ladder) updated.ladder = ladder
+            else delete updated.ladder
+            return updated
+          })
+        : [{ id: newId(), exerciseId, date, reps, minutes, ...(ladder ? { ladder } : {}) }, ...current]
       return pruneOldEntries(next)
     })
   }
@@ -626,6 +635,12 @@ export function App() {
                                   <strong>{exercise.name}</strong>
                                   {existing ? (
                                     <span className="entry-note">
+                                      {existing.ladder ? (
+                                        <>
+                                          <b>{formatLadder(existing.ladder)}</b>
+                                          {" · "}
+                                        </>
+                                      ) : null}
                                       <b>{existing.reps}</b> reps · <b>{existing.minutes}</b> min
                                     </span>
                                   ) : hasTargets ? (
@@ -774,8 +789,8 @@ export function App() {
           defaultMinutes={defaultMinutes}
           existing={entryForDay(entries, logging.exercise.id, logging.date)}
           onClose={() => setLogging(null)}
-          onSave={(reps, minutes) => {
-            upsertEntry(logging.exercise.id, logging.date, reps, minutes)
+          onSave={(reps, minutes, ladder) => {
+            upsertEntry(logging.exercise.id, logging.date, reps, minutes, ladder)
             setLogging(null)
           }}
         />
@@ -825,11 +840,13 @@ function LogDialog({
   defaultMinutes: number
   existing?: Entry
   onClose: () => void
-  onSave: (reps: number, minutes: number) => void
+  onSave: (reps: number, minutes: number, ladder?: LadderMark) => void
 }) {
   const [repsText, setRepsText] = useState(existing ? String(existing.reps) : "")
   const [minText, setMinText] = useState(String(existing?.minutes ?? defaultMinutes))
+  const [ladder, setLadder] = useState<LadderMark | undefined>(existing?.ladder)
   const popup = usePopupExit(onClose)
+  const ladderOptions = Array.from({ length: LADDER_GOAL }, (_, index) => (index + 1) as LadderMark)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -846,7 +863,7 @@ function LogDialog({
     const reps = parsePositiveInt(repsText)
     const minutes = parsePositiveInt(minText) ?? defaultMinutes
     if (reps === null) return
-    onSave(reps, minutes)
+    onSave(reps, minutes, ladder)
   }
 
   return (
@@ -866,6 +883,23 @@ function LogDialog({
         <p className="lead">
           {date === today ? "Today" : date} · numbers update Progress right away.
         </p>
+        <div className="field ladder-field">
+          <span>Ladder · goal {LADDER_GOAL}/{LADDER_GOAL}</span>
+          <div className="ladder-toggles" role="group" aria-label="Ladder mark">
+            {ladderOptions.map((mark) => (
+              <button
+                key={mark}
+                type="button"
+                className={ladder === mark ? "ladder-chip on" : "ladder-chip"}
+                aria-pressed={ladder === mark}
+                onClick={() => setLadder((current) => (current === mark ? undefined : mark))}
+              >
+                {formatLadder(mark)}
+              </button>
+            ))}
+          </div>
+          <span className="ladder-hint">New to it? Logging 2/2 is fine — work up to 5/5.</span>
+        </div>
         <div className="log-fields">
           <label className="field">
             <span>Reps</span>
@@ -1035,6 +1069,7 @@ function ProgressPane({
             <li key={entry.id}>
               <span className="h-date">{entry.date.slice(5)}</span>
               <div className="h-main">
+                {entry.ladder ? <span className="ladder-mark">{formatLadder(entry.ladder)}</span> : null}
                 {entry.reps} reps
                 {stats?.pb === entry.reps ? <span className="badge">PB</span> : null}
                 <small>{entry.minutes} min</small>

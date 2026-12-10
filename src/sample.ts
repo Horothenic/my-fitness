@@ -21,12 +21,14 @@ export function sampleEntries(exercises: Exercise[], today = new Date()): Entry[
   if (!pull || !push || !dips) return []
 
   const lastMonthDays = [3, 7, 10, 14, 17, 21, 24, 28]
+  const pullLadders = [3, 3, 4, 4, 4, 5, 5, 5] as const
   const pullHistory: Entry[] = lastMonthDays.map((day, index) => ({
     id: newId(),
     exerciseId: pull.id,
     date: `${lastMonth}-${String(day).padStart(2, "0")}`,
     reps: [58, 64, 70, 68, 74, 77, 86, 82][index],
     minutes: 45,
+    ladder: pullLadders[index],
   }))
 
   return [
@@ -37,6 +39,7 @@ export function sampleEntries(exercises: Exercise[], today = new Date()): Entry[
       date: addDays(todayIso, -2),
       reps: 198,
       minutes: 45,
+      ladder: 5,
     },
     {
       id: newId(),
@@ -44,6 +47,7 @@ export function sampleEntries(exercises: Exercise[], today = new Date()): Entry[
       date: addDays(todayIso, -1),
       reps: 110,
       minutes: 44,
+      ladder: 2,
     },
   ]
 }

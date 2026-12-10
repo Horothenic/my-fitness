@@ -644,6 +644,43 @@ h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .log-title h3 { margin: 0; }
 .log-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
+.ladder-field { margin-bottom: 12px; }
+.ladder-toggles {
+  display: flex;
+  gap: 6px;
+}
+.ladder-chip {
+  flex: 1;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ladder-chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.ladder-hint {
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 500;
+}
+.ladder-mark {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .settings {
   position: absolute;
   inset: 0;
