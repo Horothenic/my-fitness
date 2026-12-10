@@ -1,4 +1,4 @@
-import { pruneOldEntries, type Entry, type Exercise, type Weekday } from "./model"
+import { parseLadder, pruneOldEntries, type Entry, type Exercise, type Weekday } from "./model"
 
 export type FitnessDocument = {
   version: 1
@@ -99,13 +99,17 @@ export function parseFitnessDocument(raw: string): FitnessDocument | null {
               typeof item.reps === "number" &&
               typeof item.minutes === "number",
           )
-          .map((item) => ({
-            id: item.id,
-            exerciseId: item.exerciseId,
-            date: item.date,
-            reps: Math.max(0, Math.round(item.reps)),
-            minutes: Math.max(0, Math.round(item.minutes)),
-          }))
+          .map((item) => {
+            const ladder = parseLadder((item as { ladder?: unknown }).ladder)
+            return {
+              id: item.id,
+              exerciseId: item.exerciseId,
+              date: item.date,
+              reps: Math.max(0, Math.round(item.reps)),
+              minutes: Math.max(0, Math.round(item.minutes)),
+              ...(ladder ? { ladder } : {}),
+            }
+          })
       : []
     const defaultMinutes =
       typeof data.defaultMinutes === "number" && Number.isFinite(data.defaultMinutes) && data.defaultMinutes > 0

@@ -9,12 +9,29 @@ export type Exercise = {
   days: Weekday[]
 }
 
+/** Full ladder goal shown as 5/5 — beginners often stop earlier (e.g. 2/2). */
+export const LADDER_GOAL = 5
+export type LadderMark = 1 | 2 | 3 | 4 | 5
+
 export type Entry = {
   id: string
   exerciseId: string
   date: string
   reps: number
   minutes: number
+  /** How far you got in the 1/1…5/5 ladder (optional on older entries). */
+  ladder?: LadderMark
+}
+
+export function formatLadder(ladder: LadderMark): string {
+  return `${ladder}/${ladder}`
+}
+
+export function parseLadder(value: unknown): LadderMark | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined
+  const n = Math.round(value)
+  if (n < 1 || n > LADDER_GOAL) return undefined
+  return n as LadderMark
 }
 
 export const WEEKDAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"] as const
