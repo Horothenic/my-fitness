@@ -34,6 +34,7 @@ import {
   loadDriveFile,
   loadEntries,
   loadExercises,
+  loadFocusDay,
   loadSource,
   rememberEmptyFitness,
   saveDefaultMinutes,
@@ -42,6 +43,7 @@ import {
   saveDriveSynced,
   saveEntries,
   saveExercises,
+  saveFocusDay,
   saveSource,
   type SourceId,
   type StoredDriveFile,
@@ -50,6 +52,7 @@ import { Logo } from "./Logo"
 import {
   entriesInLastMonth,
   entryForDay,
+  exercisesForDate,
   formatGroupDay,
   formatShortToolbarDate,
   formatToolbarDate,
@@ -71,10 +74,6 @@ import { usePopupExit } from "./popupExit"
 import { sampleEntries, sampleExercises } from "./sample"
 import { Settings } from "./Settings"
 import { rememberTheme, storedTheme, type ThemeName } from "./theme"
-
-const today = isoDate(new Date())
-const toolbarDate = formatToolbarDate(new Date())
-const toolbarShort = formatShortToolbarDate(new Date())
 
 function bootstrapExercises(): Exercise[] {
   const stored = loadExercises()
@@ -120,6 +119,9 @@ export function App() {
   const [logging, setLogging] = useState<{ exercise: Exercise; date: string } | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Exercise | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [today, setToday] = useState(() => isoDate(new Date()))
+  const [toolbarDate, setToolbarDate] = useState(() => formatToolbarDate(new Date()))
+  const [toolbarShort, setToolbarShort] = useState(() => formatShortToolbarDate(new Date()))
   const deletePopup = usePopupExit(() => setPendingDelete(null))
 
   const sourceRef = useRef(source)
@@ -195,6 +197,25 @@ export function App() {
     setDefaultMinutes(doc.defaultMinutes)
   }
 
+  function syncCalendarDay(list: Exercise[] = exercises) {
+    const now = new Date()
+    const day = isoDate(now)
+    setToday(day)
+    setToolbarDate(formatToolbarDate(now))
+    setToolbarShort(formatShortToolbarDate(now))
+    // New calendar day → focus Progress on the first exercise scheduled today.
+    if (loadFocusDay() === day) return
+    const pick = exercisesForDate(list, day)[0]
+    if (pick) setSelectedId(pick.id)
+    saveFocusDay(day)
+  }
+
+  useEffect(() => {
+    syncCalendarDay(exercises)
+    // Only on first paint — refresh / Drive pull call syncCalendarDay explicitly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   function applyDriveSync(sync: DriveSync, browserDoc: FitnessDocument) {
     driveFileRef.current = sync.link
     setDriveFileName(sync.link.name)
@@ -266,10 +287,13 @@ export function App() {
     try {
       if (sourceRef.current === "drive") {
         await pullFromDrive({ manual: true, retrySignIn: true })
+        syncCalendarDay(loadExercises())
       } else {
-        setExercises(loadExercises())
+        const nextExercises = loadExercises()
+        setExercises(nextExercises)
         setEntries(loadEntries())
         setDefaultMinutes(loadDefaultMinutes())
+        syncCalendarDay(nextExercises)
       }
     } finally {
       refreshingRef.current = false
@@ -488,7 +512,7 @@ export function App() {
     setDriveBanner(null)
   }
 
-  const groups = useMemo(() => groupWeekByDay(exercises, today), [exercises])
+  const groups = useMemo(() => groupWeekByDay(exercises, today), [exercises, today])
   const selected = exercises.find((exercise) => exercise.id === selectedId) ?? null
 
   function upsertEntry(exerciseId: string, date: string, reps: number, minutes: number) {
@@ -746,6 +770,7 @@ export function App() {
         <LogDialog
           exercise={logging.exercise}
           date={logging.date}
+          today={today}
           defaultMinutes={defaultMinutes}
           existing={entryForDay(entries, logging.exercise.id, logging.date)}
           onClose={() => setLogging(null)}
@@ -788,6 +813,7 @@ export function App() {
 function LogDialog({
   exercise,
   date,
+  today,
   defaultMinutes,
   existing,
   onClose,
@@ -795,6 +821,7 @@ function LogDialog({
 }: {
   exercise: Exercise
   date: string
+  today: string
   defaultMinutes: number
   existing?: Entry
   onClose: () => void
