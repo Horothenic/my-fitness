@@ -200,16 +200,14 @@ export function App() {
     setDefaultMinutes(doc.defaultMinutes)
   }
 
-  function syncCalendarDay(list: Exercise[] = exercises) {
+  function syncCalendarDay(_list: Exercise[] = exercises) {
     const now = new Date()
     const day = isoDate(now)
     setToday(day)
     setToolbarDate(formatToolbarDate(now))
     setToolbarShort(formatShortToolbarDate(now))
-    // New calendar day → focus Progress on the first exercise scheduled today.
+    // Remember the calendar day; Progress stays on overview until the user opens an exercise.
     if (loadFocusDay() === day) return
-    const pick = exercisesForDate(list, day)[0]
-    if (pick) setSelectedId(pick.id)
     saveFocusDay(day)
   }
 
@@ -581,7 +579,10 @@ export function App() {
           type="button"
           role="tab"
           className={pane === "progress" ? "seg on" : "seg"}
-          onClick={() => setPane("progress")}
+          onClick={() => {
+            setSelectedId(null)
+            setPane("progress")
+          }}
         >
           Progress
         </button>
@@ -690,8 +691,13 @@ export function App() {
             exercises={exercises}
             entries={entries}
             selected={selected}
+            today={today}
             defaultMinutes={defaultMinutes}
-            onSelect={setSelectedId}
+            onOpen={(id) => {
+              setSelectedId(id)
+              setPane("progress")
+            }}
+            onBack={() => setSelectedId(null)}
             onDelete={(exercise) => setPendingDelete(exercise)}
           />
         </section>
@@ -936,57 +942,53 @@ function ProgressPane({
   exercises,
   entries,
   selected,
+  today,
   defaultMinutes,
-  onSelect,
+  onOpen,
+  onBack,
   onDelete,
 }: {
   exercises: Exercise[]
   entries: Entry[]
   selected: Exercise | null
+  today: string
   defaultMinutes: number
-  onSelect: (id: string) => void
+  onOpen: (id: string) => void
+  onBack: () => void
   onDelete: (exercise: Exercise) => void
 }) {
-  const exercise = selected ?? exercises[0] ?? null
-  const stats = exercise ? targetsFromLastMonth(entries, exercise.id) : null
-  const history = exercise ? entriesInLastMonth(entries, exercise.id) : []
-  const chart = history.slice().reverse()
-  const maxReps = Math.max(1, ...chart.map((entry) => entry.reps))
-
-  if (!exercise) {
+  if (!selected) {
     return (
-      <div className="pane-scroll">
-        <div className="empty">
-          <p>Add an exercise to see progress.</p>
-        </div>
-      </div>
+      <ProgressOverview
+        exercises={exercises}
+        entries={entries}
+        today={today}
+        defaultMinutes={defaultMinutes}
+        onOpen={onOpen}
+      />
     )
   }
+
+  const stats = targetsFromLastMonth(entries, selected.id)
+  const history = entriesInLastMonth(entries, selected.id)
+  const chart = history.slice().reverse()
+  const maxReps = Math.max(1, ...chart.map((entry) => entry.reps))
 
   return (
     <>
       <div className="pane-head progress-head">
         <div className="progress-title">
-          <span className="marker wide" style={{ background: exercise.color }} aria-hidden="true" />
+          <button type="button" className="back-btn" aria-label="Back to overview" onClick={onBack}>
+            ‹
+          </button>
+          <span className="marker wide" style={{ background: selected.color }} aria-hidden="true" />
           <div>
-            <h1>{exercise.name}</h1>
+            <h1>{selected.name}</h1>
             <div className="sub">
-              {exercise.days.map((day) => WEEKDAY_NAMES[day].slice(0, 3)).join(" · ")} · {defaultMinutes} min
+              {selected.days.map((day) => WEEKDAY_NAMES[day].slice(0, 3)).join(" · ")} · {defaultMinutes} min
             </div>
           </div>
         </div>
-        <select
-          className="exercise-select"
-          aria-label="Exercise"
-          value={exercise.id}
-          onChange={(event) => onSelect(event.target.value)}
-        >
-          {exercises.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
       </div>
       <div className="pane-scroll">
         <div className="explain">
@@ -994,7 +996,7 @@ function ProgressPane({
           keeps one month back.
         </div>
 
-        {stats?.average == null ? (
+        {stats.average == null ? (
           <div className="block">
             <h2>Last month</h2>
             <p className="muted">No records yet for this exercise. Log today to start building targets.</p>
@@ -1047,7 +1049,7 @@ function ProgressPane({
                 {chart.map((entry) => (
                   <div
                     key={entry.id}
-                    className={entry.reps === stats?.pb ? "bar best" : "bar"}
+                    className={entry.reps === stats.pb ? "bar best" : "bar"}
                     style={{ height: `${Math.max(8, (entry.reps / maxReps) * 100)}%` }}
                     title={`${entry.date}: ${entry.reps}`}
                   />
@@ -1071,11 +1073,11 @@ function ProgressPane({
               <div className="h-main">
                 {entry.ladder ? <span className="ladder-mark">{formatLadder(entry.ladder)}</span> : null}
                 {entry.reps} reps
-                {stats?.pb === entry.reps ? <span className="badge">PB</span> : null}
+                {stats.pb === entry.reps ? <span className="badge">PB</span> : null}
                 <small>{entry.minutes} min</small>
               </div>
               <span className="vs">
-                {stats?.average == null ? (
+                {stats.average == null ? (
                   "—"
                 ) : (
                   <>
@@ -1091,9 +1093,120 @@ function ProgressPane({
           ))}
         </ul>
 
-        <button type="button" className="danger-btn" onClick={() => onDelete(exercise)}>
+        <button type="button" className="danger-btn" onClick={() => onDelete(selected)}>
           Delete exercise
         </button>
+      </div>
+    </>
+  )
+}
+
+function ProgressOverview({
+  exercises,
+  entries,
+  today,
+  defaultMinutes,
+  onOpen,
+}: {
+  exercises: Exercise[]
+  entries: Entry[]
+  today: string
+  defaultMinutes: number
+  onOpen: (id: string) => void
+}) {
+  const todayIds = new Set(exercisesForDate(exercises, today).map((exercise) => exercise.id))
+
+  if (exercises.length === 0) {
+    return (
+      <>
+        <div className="pane-head">
+          <div>
+            <h1>Progress</h1>
+            <div className="sub">All exercises · tap one for history</div>
+          </div>
+        </div>
+        <div className="pane-scroll">
+          <div className="empty">
+            <p>Add an exercise to see progress.</p>
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <div className="pane-head">
+        <div>
+          <h1>Progress</h1>
+          <div className="sub">All exercises · tap one for history</div>
+        </div>
+      </div>
+      <div className="pane-scroll">
+        <ul className="progress-list">
+          {exercises.map((exercise) => {
+            const history = entriesInLastMonth(entries, exercise.id)
+            const stats = targetsFromLastMonth(entries, exercise.id)
+            const last = history[0]
+            const spark = history.slice(0, 5).reverse()
+            const maxReps = Math.max(1, ...spark.map((entry) => entry.reps))
+            const isToday = todayIds.has(exercise.id)
+            return (
+              <li key={exercise.id}>
+                <button type="button" className="progress-row" onClick={() => onOpen(exercise.id)}>
+                  <span className="marker" style={{ background: exercise.color }} aria-hidden="true" />
+                  <span className="progress-copy">
+                    <strong>
+                      {exercise.name}
+                      {isToday ? <span className="today-pill">Today</span> : null}
+                    </strong>
+                    <span className="progress-meta">
+                      {last ? (
+                        <>
+                          {last.ladder ? (
+                            <>
+                              Last <b>{formatLadder(last.ladder)}</b>
+                              {" · "}
+                            </>
+                          ) : null}
+                          {stats.average != null && stats.pb != null ? (
+                            <>
+                              Min <b>{stats.average}</b>
+                              {" · "}
+                              PB <b className="pb">{stats.pb}</b>
+                            </>
+                          ) : (
+                            <>
+                              <b>{last.reps}</b> reps · <b>{last.minutes}</b> min
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        <>No records yet · {defaultMinutes} min</>
+                      )}
+                    </span>
+                  </span>
+                  {spark.length > 0 ? (
+                    <span className="spark" aria-hidden="true">
+                      {spark.map((entry) => (
+                        <i
+                          key={entry.id}
+                          className={stats.pb != null && entry.reps === stats.pb ? "best" : undefined}
+                          style={{ height: `${Math.max(18, (entry.reps / maxReps) * 100)}%` }}
+                        />
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="spark empty" aria-hidden="true" />
+                  )}
+                  <span className="chev" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       </div>
     </>
   )
