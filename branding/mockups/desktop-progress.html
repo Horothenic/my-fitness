@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Fitness — Progress landscape / desktop</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 1280px; height: 800px;
+    background: #1E2227; color: #E6EDF3;
+    font: 14px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+  }
+  .app { height: 100%; display: flex; flex-direction: column; position: relative; }
+  .toolbar {
+    height: 52px; flex: none; display: flex; align-items: center; gap: 10px;
+    padding: 0 12px 0 16px; background: #24292F; border-bottom: 1px solid #373E47;
+  }
+  .logo { width: 22px; height: 22px; }
+  .name { font-weight: 600; font-size: 14px; }
+  .vdiv { width: 1px; height: 20px; background: #373E47; }
+  .toolbar-date { color: #9DA7B3; font-size: 13px; }
+  .toolbar-actions { margin-left: auto; display: flex; gap: 8px; }
+  .menu-btn.icon-btn {
+    width: 44px; height: 44px; border: 1px solid #373E47; border-radius: 8px;
+    background: transparent; color: #9DA7B3; display: grid; place-items: center;
+  }
+  .menu-btn.icon-btn svg { width: 22px; height: 22px; }
+
+  .segment {
+    display: none; /* desktop uses columns, not phone tabs */
+  }
+
+  .columns { display: flex; flex: 1; min-height: 0; }
+  .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .pane-list { width: 420px; border-right: 1px solid #373E47; background: #1E2227; }
+  .pane-detail { flex: 1; background: #1E2227; }
+
+  .pane-head {
+    flex: none; padding: 14px 20px 10px; border-bottom: 1px solid #373E47;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  .sub { color: #9DA7B3; font-size: 12px; margin-top: 2px; }
+
+  .scroll { flex: 1; overflow: auto; padding: 12px 16px 24px; }
+
+  .exercise-list {
+    list-style: none; margin: 0; padding: 0;
+    border: 1px solid #373E47; border-radius: 10px; overflow: hidden; background: #2D333B;
+  }
+  .exercise-row {
+    display: flex; align-items: stretch; gap: 12px; padding: 12px 14px;
+    width: 100%; text-align: left; border: 0; background: transparent; color: inherit; cursor: pointer;
+  }
+  .exercise-row + .exercise-row { border-top: 1px solid #373E47; }
+  .exercise-row.on { background: #24292F; }
+  .marker { width: 8px; align-self: stretch; border-radius: 4px; flex: none; }
+  .copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .copy strong { font-size: 14px; font-weight: 650; }
+  .meta { color: #9DA7B3; font-size: 12px; }
+  .meta b { color: #E6EDF3; font-weight: 600; }
+  .meta .ok { color: #57AB5A; }
+  .spark {
+    width: 48px; height: 26px; align-self: center; display: flex; align-items: flex-end; gap: 2px; flex: none;
+  }
+  .spark i { flex: 1; border-radius: 2px 2px 0 0; background: #4493F8; opacity: 0.55; display: block; }
+  .spark i.best { background: #57AB5A; opacity: 1; }
+  .today-pill {
+    display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+    background: #E6EDF3; color: #1E2227; font-size: 10px; font-weight: 700; vertical-align: middle;
+  }
+
+  .hero { display: flex; gap: 12px; padding: 16px 20px 8px; flex: none; }
+  .hero .marker { background: #57AB5A; }
+  .hero h1 { font-size: 22px; letter-spacing: -0.02em; }
+  .hero .sub { margin-top: 4px; color: #9DA7B3; font-size: 13px; }
+
+  .explain {
+    margin: 4px 20px 12px; padding: 12px; border: 1px solid #373E47; border-radius: 8px;
+    background: #24292F; color: #9DA7B3; font-size: 12px;
+  }
+  .explain strong { color: #E6EDF3; }
+
+  .stats {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 0 20px 12px;
+  }
+  .stat { padding: 10px; border: 1px solid #373E47; border-radius: 8px; background: #24292F; }
+  .stat .k { color: #9DA7B3; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat .v { margin-top: 4px; font-size: 22px; font-weight: 650; }
+  .stat .u { color: #6E7781; font-size: 11px; margin-top: 2px; }
+  .stat.goal .v { color: #57AB5A; }
+
+  .detail-grid {
+    display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; padding: 0 20px 20px; align-items: start;
+  }
+  .block {
+    padding: 12px; border: 1px solid #373E47; border-radius: 10px; background: #24292F;
+  }
+  .block h2 {
+    margin: 0 0 10px; font-size: 12px; font-weight: 600; color: #9DA7B3;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .target-row {
+    display: flex; justify-content: space-between; padding: 8px 0;
+    border-top: 1px solid #373E47; font-size: 13px;
+  }
+  .target-row:first-of-type { border-top: 0; }
+  .target-row .label { color: #9DA7B3; }
+  .target-row.pb .val { color: #57AB5A; font-weight: 650; }
+
+  .chart { height: 88px; display: flex; align-items: flex-end; gap: 6px; padding: 4px 2px 0; }
+  .bar { flex: 1; border-radius: 4px 4px 0 0; background: #4493F8; opacity: 0.7; min-height: 8px; }
+  .bar.best { background: #57AB5A; opacity: 1; }
+  .axis { display: flex; justify-content: space-between; margin-top: 6px; color: #6E7781; font-size: 11px; }
+
+  .history { list-style: none; margin: 0; padding: 0; border: 1px solid #373E47; border-radius: 10px; overflow: hidden; background: #2D333B; }
+  .history li {
+    display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; align-items: center;
+    padding: 12px 14px;
+  }
+  .history li + li { border-top: 1px solid #373E47; }
+  .h-date { color: #9DA7B3; font-size: 12px; font-weight: 600; }
+  .h-main { font-size: 13px; }
+  .h-main small { display: block; color: #6E7781; font-size: 11px; margin-top: 2px; }
+  .ladder-mark {
+    display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 999px;
+    background: #24292F; border: 1px solid #373E47; color: #E6EDF3; font-size: 12px; font-weight: 700;
+  }
+  .badge-pb {
+    display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+    background: #238636; color: #fff; font-size: 10px; font-weight: 700;
+  }
+  .vs { color: #9DA7B3; font-size: 12px; }
+  .vs .ok { color: #57AB5A; }
+
+  .badge {
+    position: absolute; left: 16px; bottom: 16px; padding: 6px 10px;
+    background: #0969DA; color: #fff; border-radius: 8px; font-size: 11px; font-weight: 700;
+    z-index: 2;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <svg class="logo" viewBox="29 23 62 76"><path d="M33.4 37.2 C46 37.2 53 33.7 60 28.1 C67 33.7 74 37.2 86.6 37.2 L86.6 58.9 C86.6 77.1 75.4 88.3 60 93.9 C44.6 88.3 33.4 77.1 33.4 58.9 Z" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><g fill="#fff"><rect x="45" y="54" width="6" height="14" rx="1.8"/><rect x="69" y="54" width="6" height="14" rx="1.8"/><rect x="50.5" y="56.5" width="4" height="9" rx="1.2"/><rect x="65.5" y="56.5" width="4" height="9" rx="1.2"/><rect x="54" y="59" width="12" height="4" rx="1.2"/></g></svg>
+      <span class="name">My Fitness</span>
+      <span class="vdiv"></span>
+      <span class="toolbar-date">Tuesday, Dec 15</span>
+      <div class="toolbar-actions">
+        <button class="menu-btn icon-btn" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></button>
+        <button class="menu-btn icon-btn" aria-label="Settings"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.3.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button>
+      </div>
+    </div>
+
+    <div class="columns">
+      <section class="pane pane-list">
+        <div class="pane-head">
+          <div>
+            <h1>Progress</h1>
+            <div class="sub">All exercises · select one</div>
+          </div>
+        </div>
+        <div class="scroll">
+          <ul class="exercise-list">
+            <li>
+              <button class="exercise-row on" type="button">
+                <span class="marker" style="background:#57AB5A"></span>
+                <span class="copy">
+                  <strong>Push-ups <span class="today-pill">TODAY</span></strong>
+                  <span class="meta">Last <b>5/5</b> · Min <b>180</b> · PB <b class="ok">198</b></span>
+                </span>
+                <span class="spark" aria-hidden="true">
+                  <i style="height:40%"></i><i style="height:55%"></i><i style="height:70%"></i><i class="best" style="height:100%"></i><i style="height:85%"></i>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button class="exercise-row" type="button">
+                <span class="marker" style="background:#4493F8"></span>
+                <span class="copy">
+                  <strong>Pull-ups</strong>
+                  <span class="meta">Last <b>4/4</b> · Min <b>72</b> · PB <b class="ok">86</b></span>
+                </span>
+                <span class="spark" aria-hidden="true">
+                  <i style="height:45%"></i><i style="height:60%"></i><i style="height:55%"></i><i style="height:80%"></i><i class="best" style="height:100%"></i>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button class="exercise-row" type="button">
+                <span class="marker" style="background:#E3B341"></span>
+                <span class="copy">
+                  <strong>Dips</strong>
+                  <span class="meta">Last <b>2/2</b> · Min <b>—</b> · PB <b>—</b></span>
+                </span>
+                <span class="spark" aria-hidden="true">
+                  <i style="height:30%"></i><i style="height:45%"></i><i style="height:40%"></i><i style="height:55%"></i><i style="height:50%"></i>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button class="exercise-row" type="button">
+                <span class="marker" style="background:#F47067"></span>
+                <span class="copy">
+                  <strong>Squats</strong>
+                  <span class="meta">Last <b>2/2</b> · Min <b>40</b> · PB <b class="ok">40</b></span>
+                </span>
+                <span class="spark" aria-hidden="true"><i style="height:100%"></i></span>
+              </button>
+            </li>
+            <li>
+              <button class="exercise-row" type="button">
+                <span class="marker" style="background:#BC8CFF"></span>
+                <span class="copy">
+                  <strong>Hanging knee raises</strong>
+                  <span class="meta">No records yet · 45 min</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button class="exercise-row" type="button">
+                <span class="marker" style="background:#39D0D0"></span>
+                <span class="copy">
+                  <strong>Inverted rows</strong>
+                  <span class="meta">No records yet · 45 min</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="pane pane-detail">
+        <div class="hero">
+          <span class="marker"></span>
+          <div>
+            <h1>Push-ups</h1>
+            <div class="sub">Mon · 45 min · selected from the list</div>
+          </div>
+        </div>
+        <div class="scroll">
+          <p class="explain">Landscape keeps <strong>overview + detail</strong> side by side. No dropdown, no back stack.</p>
+          <div class="stats">
+            <div class="stat"><div class="k">Lowest</div><div class="v">160</div><div class="u">last month</div></div>
+            <div class="stat"><div class="k">Average</div><div class="v">180</div><div class="u">→ min target</div></div>
+            <div class="stat goal"><div class="k">PB</div><div class="v">198</div><div class="u">→ real target</div></div>
+          </div>
+          <div class="detail-grid">
+            <div class="block">
+              <h2>Recent reps</h2>
+              <div class="chart" aria-hidden="true">
+                <div class="bar" style="height:55%"></div>
+                <div class="bar" style="height:70%"></div>
+                <div class="bar" style="height:65%"></div>
+                <div class="bar" style="height:80%"></div>
+                <div class="bar best" style="height:100%"></div>
+                <div class="bar" style="height:90%"></div>
+              </div>
+              <div class="axis"><span>11-03</span><span>12-15</span></div>
+            </div>
+            <div class="block">
+              <h2>Your targets now</h2>
+              <div class="target-row"><span class="label">Time</span><span class="val">45 min</span></div>
+              <div class="target-row"><span class="label">Min</span><span class="val">180 reps</span></div>
+              <div class="target-row pb"><span class="label">PB</span><span class="val">198 reps</span></div>
+            </div>
+          </div>
+          <div class="block" style="margin: 0 20px 20px;">
+            <h2>History · 1 month</h2>
+            <ul class="history">
+              <li>
+                <span class="h-date">12-15</span>
+                <div class="h-main"><span class="ladder-mark">5/5</span>198 reps<span class="badge-pb">PB</span><small>45 min</small></div>
+                <span class="vs">vs min <b class="ok">+18</b></span>
+              </li>
+              <li>
+                <span class="h-date">12-08</span>
+                <div class="h-main"><span class="ladder-mark">4/4</span>184 reps<small>45 min</small></div>
+                <span class="vs">vs min <b class="ok">+4</b></span>
+              </li>
+              <li>
+                <span class="h-date">12-01</span>
+                <div class="h-main"><span class="ladder-mark">3/3</span>170 reps<small>44 min</small></div>
+                <span class="vs">vs min <b>−10</b></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="badge">MOCK · landscape / desktop split</div>
+  </div>
+</body>
+</html>
