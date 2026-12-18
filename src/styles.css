@@ -368,6 +368,13 @@ button, input, select { font: inherit; color: inherit; }
 
 .row-plus svg { width: 18px; height: 18px; display: block; }
 
+/* Planned for today — light accent + ; other weekdays keep the dark chrome + */
+.row-plus.planned:not(.done-btn) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
 .row-plus.done-btn {
   border-color: color-mix(in srgb, var(--ok) 50%, var(--line));
   color: var(--ok);
