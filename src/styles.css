@@ -628,6 +628,7 @@ h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .vs b.ok { color: var(--ok); }
 .vs b.miss { color: var(--danger); }
 
+.progress-head .menu-btn { flex: none; margin-top: 4px; }
 .progress-title { display: flex; gap: 12px; align-items: flex-start; }
 
 .lead { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
@@ -1037,6 +1038,7 @@ h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
   font-weight: 600;
   cursor: pointer;
 }
+.save-btn:disabled { opacity: 0.45; cursor: default; }
 
 .drive-banner {
   position: absolute;

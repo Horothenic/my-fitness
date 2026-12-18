@@ -120,6 +120,7 @@ export function App() {
   const [adding, setAdding] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [logging, setLogging] = useState<{ exercise: Exercise; date: string } | null>(null)
+  const [editingExercise, setEditingExercise] = useState<Exercise | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Exercise | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [today, setToday] = useState(() => isoDate(new Date()))
@@ -708,6 +709,10 @@ export function App() {
             }}
             onBack={() => setSelectedId(null)}
             onDelete={(exercise) => setPendingDelete(exercise)}
+            onEdit={() => {
+              if (!selected) return
+              setEditingExercise(selected)
+            }}
           />
         </section>
       </div>
@@ -792,6 +797,18 @@ export function App() {
           onSave={(exercise) => {
             setExercises((current) => [...current, exercise])
             setAdding(false)
+          }}
+        />
+      )}
+
+      {editingExercise && (
+        <AddExerciseDialog
+          existing={editingExercise}
+          defaultColor={editingExercise.color}
+          onClose={() => setEditingExercise(null)}
+          onSave={(exercise) => {
+            setExercises((current) => current.map((item) => (item.id === exercise.id ? exercise : item)))
+            setEditingExercise(null)
           }}
         />
       )}
@@ -956,6 +973,7 @@ function ProgressPane({
   onOpen,
   onBack,
   onDelete,
+  onEdit,
 }: {
   exercises: Exercise[]
   entries: Entry[]
@@ -965,6 +983,7 @@ function ProgressPane({
   onOpen: (id: string) => void
   onBack: () => void
   onDelete: (exercise: Exercise) => void
+  onEdit: () => void
 }) {
   if (!selected) {
     return (
@@ -998,6 +1017,9 @@ function ProgressPane({
             </div>
           </div>
         </div>
+        <button type="button" className="menu-btn" onClick={onEdit}>
+          Edit
+        </button>
       </div>
       <div className="pane-scroll">
         <div className="explain">
@@ -1222,17 +1244,19 @@ function ProgressOverview({
 }
 
 function AddExerciseDialog({
+  existing,
   defaultColor,
   onClose,
   onSave,
 }: {
+  existing?: Exercise
   defaultColor: string
   onClose: () => void
   onSave: (exercise: Exercise) => void
 }) {
-  const [name, setName] = useState("")
-  const [color, setColor] = useState(defaultColor)
-  const [days, setDays] = useState<Weekday[]>([])
+  const [name, setName] = useState(existing?.name ?? "")
+  const [color, setColor] = useState(existing?.color ?? defaultColor)
+  const [days, setDays] = useState<Weekday[]>(existing?.days ?? [])
   const [pickingColor, setPickingColor] = useState(false)
   const popup = usePopupExit(onClose)
 
@@ -1254,7 +1278,7 @@ function AddExerciseDialog({
     event.preventDefault()
     const trimmed = name.trim()
     if (!trimmed || days.length === 0) return
-    onSave({ id: newId(), name: trimmed, color, days })
+    onSave({ id: existing?.id ?? newId(), name: trimmed, color, days })
   }
 
   return (
@@ -1267,8 +1291,12 @@ function AddExerciseDialog({
         onSubmit={submit}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <h2 id="add-exercise-title">Add exercise</h2>
-        <p className="lead">Color line like My List todos. Pick one or more weekdays.</p>
+        <h2 id="add-exercise-title">{existing ? "Edit exercise" : "Add exercise"}</h2>
+        <p className="lead">
+          {existing
+            ? "Change the weekdays this exercise is due. History stays with the exercise."
+            : "Color line like My List todos. Pick one or more weekdays."}
+        </p>
 
         <label className="field">
           <span>Name</span>
