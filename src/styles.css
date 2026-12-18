@@ -375,9 +375,18 @@ button, input, select { font: inherit; color: inherit; }
   color: var(--accent-ink);
 }
 
-.row-plus.done-btn {
-  border-color: color-mix(in srgb, var(--ok) 50%, var(--line));
+/* Done today on a planned row — strong green check */
+.row-plus.planned.done-btn {
+  background: color-mix(in srgb, var(--ok) 22%, var(--bg));
+  border-color: color-mix(in srgb, var(--ok) 60%, var(--line));
   color: var(--ok);
+}
+
+/* Done today from another weekday’s row — quieter check */
+.row-plus.done-btn:not(.planned) {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--muted);
 }
 
 h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }

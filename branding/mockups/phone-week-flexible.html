@@ -86,10 +86,15 @@
     border: 1px solid #373E47;
     color: #E6EDF3;
   }
-  .plus.done {
+  .plus.done-plan {
+    background: color-mix(in srgb, #57AB5A 22%, #1E2227);
+    border: 1px solid color-mix(in srgb, #57AB5A 60%, #373E47);
+    color: #57AB5A;
+  }
+  .plus.done-other {
     background: #1E2227;
     border: 1px solid #373E47;
-    color: #57AB5A;
+    color: #9DA7B3;
   }
 
   .badge {
@@ -124,9 +129,9 @@
           <span class="marker" style="background:#4493F8"></span>
           <div class="entry-copy">
             <strong>Pull-ups</strong>
-            <span class="targets">Min <b>72</b> · PB <b class="pb">86</b> · 45 min</span>
+            <span class="entry-note"><b>5/5</b> · <b>84</b> reps · <b>45</b> min</span>
           </div>
-          <button class="plus today-plan" type="button" title="Planned today → log for today">+</button>
+          <button class="plus done-plan" type="button" title="Planned today · done">✓</button>
         </li>
         <li class="entry-row">
           <span class="marker" style="background:#39D0D0"></span>
@@ -146,7 +151,6 @@
             <strong>Squats</strong>
             <span class="targets">No records yet · 45 min</span>
           </div>
-          <!-- Stays under Thursday — black + logs for TODAY without moving the row -->
           <button class="plus other-day" type="button" title="Other day → still log for today">+</button>
         </li>
       </ul>
@@ -171,11 +175,11 @@
             <strong>Dips</strong>
             <span class="entry-note"><b>2/2</b> · <b>110</b> reps · <b>44</b> min</span>
           </div>
-          <button class="plus other-day done" type="button" title="Already logged today from this row">✓</button>
+          <button class="plus done-other" type="button" title="Off-plan today · quieter check">✓</button>
         </li>
       </ul>
     </div>
-    <div class="badge">Today = light + · other days = dark chrome + (same as app)</div>
+    <div class="badge">Plan done = green check · off-plan done = muted check</div>
   </div>
 </body>
 </html>
