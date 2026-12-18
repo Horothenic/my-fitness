@@ -593,7 +593,7 @@ export function App() {
           <div className="pane-head">
             <div>
               <h1>Routine</h1>
-              <div className="sub">Grouped by day · edit only today</div>
+              <div className="sub">Days recommend · log any exercise today</div>
             </div>
             <button type="button" className="head-plus" aria-label="Add exercise" onClick={() => setAdding(true)}>
               <PlusIcon />
@@ -618,7 +618,10 @@ export function App() {
                       </div>
                       <ul className="entry-rows">
                         {group.exercises.map((exercise) => {
-                          const existing = entryForDay(entries, exercise.id, group.date)
+                          const dayEntry = entryForDay(entries, exercise.id, group.date)
+                          const todayEntry = entryForDay(entries, exercise.id, today)
+                          // Log button always targets today; other-day rows stay in their group (no duplicates).
+                          const logEntry = isToday ? dayEntry : todayEntry
                           const targets = targetsFromLastMonth(entries, exercise.id)
                           const hasTargets = targets.average != null && targets.pb != null
                           return (
@@ -634,15 +637,15 @@ export function App() {
                                 <span className="marker" style={{ background: exercise.color }} aria-hidden="true" />
                                 <div className="entry-copy">
                                   <strong>{exercise.name}</strong>
-                                  {existing ? (
+                                  {dayEntry ? (
                                     <span className="entry-note">
-                                      {existing.ladder ? (
+                                      {dayEntry.ladder ? (
                                         <>
-                                          <b>{formatLadder(existing.ladder)}</b>
+                                          <b>{formatLadder(dayEntry.ladder)}</b>
                                           {" · "}
                                         </>
                                       ) : null}
-                                      <b>{existing.reps}</b> reps · <b>{existing.minutes}</b> min
+                                      <b>{dayEntry.reps}</b> reps · <b>{dayEntry.minutes}</b> min
                                     </span>
                                   ) : hasTargets ? (
                                     <span className="targets">
@@ -657,23 +660,29 @@ export function App() {
                                   )}
                                 </div>
                               </button>
-                              {isToday ? (
-                                <button
-                                  type="button"
-                                  className={existing ? "row-plus done-btn" : "row-plus"}
-                                  aria-label={existing ? `Edit ${exercise.name}` : `Add ${exercise.name} reps`}
-                                  onClick={(event) => {
-                                    event.stopPropagation()
-                                    setLogging({ exercise, date: group.date })
-                                  }}
-                                >
-                                  {existing ? <CheckIcon /> : <PlusIcon />}
-                                </button>
-                              ) : existing ? (
-                                <span className="done" aria-label="Done">✓</span>
-                              ) : (
-                                <span className="locked" aria-hidden="true">—</span>
-                              )}
+                              <button
+                                type="button"
+                                className={[
+                                  "row-plus",
+                                  isToday ? "planned" : "",
+                                  logEntry ? "done-btn" : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" ")}
+                                aria-label={
+                                  logEntry
+                                    ? `Edit ${exercise.name} for today`
+                                    : isToday
+                                      ? `Add ${exercise.name} reps`
+                                      : `Log ${exercise.name} for today`
+                                }
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  setLogging({ exercise, date: today })
+                                }}
+                              >
+                                {logEntry ? <CheckIcon /> : <PlusIcon />}
+                              </button>
                             </li>
                           )
                         })}
