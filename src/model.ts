@@ -145,16 +145,6 @@ export function previousMonthPrefix(from = new Date()): string {
   return monthPrefix(date)
 }
 
-/** Oldest calendar day still kept in history. */
-export function retainedDateMin(now = new Date()): string {
-  return `${previousMonthPrefix(now)}-01`
-}
-
-export function isIsoDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
-  return isoDate(new Date(`${value}T12:00:00`)) === value
-}
-
 export function entriesForExerciseMonth(entries: Entry[], exerciseId: string, month: string): Entry[] {
   return entries.filter((entry) => entry.exerciseId === exerciseId && entry.date.startsWith(month))
 }

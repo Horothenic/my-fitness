@@ -601,7 +601,6 @@ h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .muted { color: var(--muted); margin: 0; font-size: 13px; }
 
 .history-head { margin: 8px 0; }
-.history-hint { margin: -4px 0 8px; color: var(--faint); font-size: 12px; }
 .history { list-style: none; margin: 0; padding: 0; }
 .history li {
   display: flex;
@@ -614,19 +613,6 @@ h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .h-date { width: 52px; color: var(--muted); font-size: 12px; flex: none; }
 .h-main { flex: 1; font-weight: 600; }
 .h-main small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 1px; }
-.history-edit {
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-soft);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  flex: none;
-}
-.history-edit:hover { background: var(--raised); }
 .badge {
   font-size: 10px;
   font-weight: 700;
@@ -642,6 +628,7 @@ h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .vs b.ok { color: var(--ok); }
 .vs b.miss { color: var(--danger); }
 
+.progress-head .menu-btn { flex: none; margin-top: 4px; }
 .progress-title { display: flex; gap: 12px; align-items: flex-start; }
 
 .lead { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
@@ -743,18 +730,12 @@ h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
   font-weight: 600;
 }
 
-.field input[type="text"], .field input:not([class]), .field input[type="date"] {
+.field input[type="text"], .field input:not([class]) {
   height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg);
-  width: 100%;
-}
-.form-error {
-  margin: -4px 0 12px;
-  color: var(--danger);
-  font-size: 13px;
 }
 
 .swatch-btn {

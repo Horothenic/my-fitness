@@ -58,14 +58,12 @@ import {
   formatShortToolbarDate,
   formatToolbarDate,
   groupWeekByDay,
-  isIsoDate,
   isoDate,
   LADDER_GOAL,
   newId,
   nextExerciseColor,
   parsePositiveInt,
   pruneOldEntries,
-  retainedDateMin,
   targetsFromLastMonth,
   WEEKDAY_LABELS,
   WEEKDAY_NAMES,
@@ -122,7 +120,7 @@ export function App() {
   const [adding, setAdding] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [logging, setLogging] = useState<{ exercise: Exercise; date: string } | null>(null)
-  const [editing, setEditing] = useState<{ exercise: Exercise; entry: Entry } | null>(null)
+  const [editingExercise, setEditingExercise] = useState<Exercise | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Exercise | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [today, setToday] = useState(() => isoDate(new Date()))
@@ -535,30 +533,6 @@ export function App() {
     })
   }
 
-  function updateEntry(id: string, date: string, reps: number, minutes: number, ladder?: LadderMark): string | null {
-    if (!isIsoDate(date) || date < retainedDateMin() || date > today) {
-      return "Pick a day from last month through today."
-    }
-    const existing = entries.find((entry) => entry.id === id)
-    if (!existing) return "That log is gone."
-    const clash = entries.find(
-      (entry) => entry.id !== id && entry.exerciseId === existing.exerciseId && entry.date === date,
-    )
-    if (clash) return "That day already has a log for this exercise."
-    setEntries((current) =>
-      pruneOldEntries(
-        current.map((entry) => {
-          if (entry.id !== id) return entry
-          const updated: Entry = { ...entry, date, reps, minutes }
-          if (ladder) updated.ladder = ladder
-          else delete updated.ladder
-          return updated
-        }),
-      ),
-    )
-    return null
-  }
-
   function confirmDeleteExercise() {
     const exercise = pendingDelete
     if (!exercise) return
@@ -735,9 +709,9 @@ export function App() {
             }}
             onBack={() => setSelectedId(null)}
             onDelete={(exercise) => setPendingDelete(exercise)}
-            onEdit={(entry) => {
+            onEdit={() => {
               if (!selected) return
-              setEditing({ exercise: selected, entry })
+              setEditingExercise(selected)
             }}
           />
         </section>
@@ -827,6 +801,18 @@ export function App() {
         />
       )}
 
+      {editingExercise && (
+        <AddExerciseDialog
+          existing={editingExercise}
+          defaultColor={editingExercise.color}
+          onClose={() => setEditingExercise(null)}
+          onSave={(exercise) => {
+            setExercises((current) => current.map((item) => (item.id === exercise.id ? exercise : item)))
+            setEditingExercise(null)
+          }}
+        />
+      )}
+
       {logging && (
         <LogDialog
           exercise={logging.exercise}
@@ -838,22 +824,6 @@ export function App() {
           onSave={(reps, minutes, ladder) => {
             upsertEntry(logging.exercise.id, logging.date, reps, minutes, ladder)
             setLogging(null)
-          }}
-        />
-      )}
-
-      {editing && (
-        <EditEntryDialog
-          exercise={editing.exercise}
-          entry={editing.entry}
-          today={today}
-          defaultMinutes={defaultMinutes}
-          onClose={() => setEditing(null)}
-          onSave={(date, reps, minutes, ladder) => {
-            const error = updateEntry(editing.entry.id, date, reps, minutes, ladder)
-            if (error) return error
-            setEditing(null)
-            return null
           }}
         />
       )}
@@ -994,129 +964,6 @@ function LogDialog({
   )
 }
 
-function EditEntryDialog({
-  exercise,
-  entry,
-  today,
-  defaultMinutes,
-  onClose,
-  onSave,
-}: {
-  exercise: Exercise
-  entry: Entry
-  today: string
-  defaultMinutes: number
-  onClose: () => void
-  onSave: (date: string, reps: number, minutes: number, ladder?: LadderMark) => string | null
-}) {
-  const [date, setDate] = useState(entry.date)
-  const [repsText, setRepsText] = useState(String(entry.reps))
-  const [minText, setMinText] = useState(String(entry.minutes))
-  const [ladder, setLadder] = useState<LadderMark | undefined>(entry.ladder)
-  const [error, setError] = useState<string | null>(null)
-  const popup = usePopupExit(onClose)
-  const ladderOptions = Array.from({ length: LADDER_GOAL }, (_, index) => (index + 1) as LadderMark)
-  const minDate = retainedDateMin()
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return
-      event.stopImmediatePropagation()
-      popup.finish()
-    }
-    document.addEventListener("keydown", onKey, true)
-    return () => document.removeEventListener("keydown", onKey, true)
-  }, [popup.finish])
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    const reps = parsePositiveInt(repsText)
-    const minutes = parsePositiveInt(minText) ?? defaultMinutes
-    if (reps === null) return
-    const nextError = onSave(date, reps, minutes, ladder)
-    if (nextError) setError(nextError)
-  }
-
-  return (
-    <div className={popup.leaving ? "picker leaving" : "picker"} onMouseDown={popup.finish}>
-      <form
-        className={popup.leaving ? "picker-card form-card leaving" : "picker-card form-card"}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Edit ${exercise.name}`}
-        onSubmit={submit}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <div className="log-title">
-          <span className="marker wide" style={{ background: exercise.color }} aria-hidden="true" />
-          <h2>{exercise.name}</h2>
-        </div>
-        <p className="lead">Change the day or the numbers. Progress uses the new date right away.</p>
-        <label className="field">
-          <span>Day</span>
-          <input
-            type="date"
-            value={date}
-            min={minDate}
-            max={today}
-            onChange={(event) => {
-              setDate(event.target.value)
-              setError(null)
-            }}
-          />
-        </label>
-        <div className="field ladder-field">
-          <span>Ladder · goal {LADDER_GOAL}/{LADDER_GOAL}</span>
-          <div className="ladder-toggles" role="group" aria-label="Ladder mark">
-            {ladderOptions.map((mark) => (
-              <button
-                key={mark}
-                type="button"
-                className={ladder === mark ? "ladder-chip on" : "ladder-chip"}
-                aria-pressed={ladder === mark}
-                onClick={() => setLadder((current) => (current === mark ? undefined : mark))}
-              >
-                {formatLadder(mark)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="log-fields">
-          <label className="field">
-            <span>Reps</span>
-            <input
-              inputMode="numeric"
-              value={repsText}
-              onChange={(event) => setRepsText(event.target.value)}
-              placeholder="0"
-            />
-          </label>
-          <label className="field">
-            <span>Minutes</span>
-            <input inputMode="numeric" value={minText} onChange={(event) => setMinText(event.target.value)} />
-          </label>
-        </div>
-        {error ? <p className="form-error">{error}</p> : null}
-        <div className="picker-actions">
-          <span />
-          <div className="picker-actions-right">
-            <button type="button" className="menu-btn" onClick={popup.finish}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="save-btn"
-              disabled={parsePositiveInt(repsText) === null || !isIsoDate(date)}
-            >
-              Save
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-  )
-}
-
 function ProgressPane({
   exercises,
   entries,
@@ -1136,7 +983,7 @@ function ProgressPane({
   onOpen: (id: string) => void
   onBack: () => void
   onDelete: (exercise: Exercise) => void
-  onEdit: (entry: Entry) => void
+  onEdit: () => void
 }) {
   if (!selected) {
     return (
@@ -1170,6 +1017,9 @@ function ProgressPane({
             </div>
           </div>
         </div>
+        <button type="button" className="menu-btn" onClick={onEdit}>
+          Edit
+        </button>
       </div>
       <div className="pane-scroll">
         <div className="explain">
@@ -1246,7 +1096,6 @@ function ProgressPane({
 
         <div className="history-head">
           <h2>History · 1 month</h2>
-          <p className="history-hint">Edit a log to move its day or fix the numbers.</p>
         </div>
         <ul className="history">
           {history.map((entry) => (
@@ -1271,9 +1120,6 @@ function ProgressPane({
                   </>
                 )}
               </span>
-              <button type="button" className="history-edit" onClick={() => onEdit(entry)}>
-                Edit
-              </button>
             </li>
           ))}
         </ul>
@@ -1398,17 +1244,19 @@ function ProgressOverview({
 }
 
 function AddExerciseDialog({
+  existing,
   defaultColor,
   onClose,
   onSave,
 }: {
+  existing?: Exercise
   defaultColor: string
   onClose: () => void
   onSave: (exercise: Exercise) => void
 }) {
-  const [name, setName] = useState("")
-  const [color, setColor] = useState(defaultColor)
-  const [days, setDays] = useState<Weekday[]>([])
+  const [name, setName] = useState(existing?.name ?? "")
+  const [color, setColor] = useState(existing?.color ?? defaultColor)
+  const [days, setDays] = useState<Weekday[]>(existing?.days ?? [])
   const [pickingColor, setPickingColor] = useState(false)
   const popup = usePopupExit(onClose)
 
@@ -1430,7 +1278,7 @@ function AddExerciseDialog({
     event.preventDefault()
     const trimmed = name.trim()
     if (!trimmed || days.length === 0) return
-    onSave({ id: newId(), name: trimmed, color, days })
+    onSave({ id: existing?.id ?? newId(), name: trimmed, color, days })
   }
 
   return (
@@ -1443,8 +1291,12 @@ function AddExerciseDialog({
         onSubmit={submit}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <h2 id="add-exercise-title">Add exercise</h2>
-        <p className="lead">Color line like My List todos. Pick one or more weekdays.</p>
+        <h2 id="add-exercise-title">{existing ? "Edit exercise" : "Add exercise"}</h2>
+        <p className="lead">
+          {existing
+            ? "Change the weekdays this exercise is due. History stays with the exercise."
+            : "Color line like My List todos. Pick one or more weekdays."}
+        </p>
 
         <label className="field">
           <span>Name</span>
