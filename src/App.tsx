@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { flushSync } from "react-dom"
 import {
   emptyFitnessDocument,
   fitnessDocumentFromState,
@@ -101,6 +102,10 @@ function bootstrapEntries(exercises: Exercise[]): Entry[] {
   return sample
 }
 
+const REFRESH_EVERY_MS = 15_000
+/** Keep the spin visible long enough that a tap never looks like a no-op. */
+const REFRESH_SPIN_MS = 500
+
 export function App() {
   const [theme, setTheme] = useState<ThemeName>(storedTheme)
   const [pane, setPane] = useState<"week" | "progress">("week")
@@ -144,6 +149,8 @@ export function App() {
   const connectGen = useRef(0)
   const skipNextUpload = useRef(false)
   const refreshingRef = useRef(false)
+  const connectingRef = useRef(false)
+  const refreshFromSourceRef = useRef<(manual: boolean, retrySignIn?: boolean) => Promise<void>>(async () => {})
 
   function currentDocument(): FitnessDocument {
     return fitnessDocumentFromState({
@@ -282,13 +289,15 @@ export function App() {
     }
   }
 
-  async function refreshFromSource() {
-    if (refreshingRef.current || connectingDrive) return
+  async function refreshFromSource(manual = true, retrySignIn = manual) {
+    if (refreshingRef.current || connectingRef.current) return
     refreshingRef.current = true
-    setRefreshing(true)
+    // Paint the busy state before awaiting so portrait taps always show the spin.
+    flushSync(() => setRefreshing(true))
+    const started = performance.now()
     try {
       if (sourceRef.current === "drive") {
-        await pullFromDrive({ manual: true, retrySignIn: true })
+        await pullFromDrive({ manual, retrySignIn })
         syncCalendarDay(loadExercises())
       } else {
         const nextExercises = loadExercises()
@@ -298,10 +307,19 @@ export function App() {
         syncCalendarDay(nextExercises)
       }
     } finally {
+      if (manual) {
+        const wait = REFRESH_SPIN_MS - (performance.now() - started)
+        if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait))
+      }
       refreshingRef.current = false
       setRefreshing(false)
     }
   }
+  refreshFromSourceRef.current = refreshFromSource
+
+  useEffect(() => {
+    connectingRef.current = connectingDrive
+  }, [connectingDrive])
 
   useEffect(() => {
     void claimDriveSessionFromUrl()
@@ -332,17 +350,43 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    const onVisible = () => {
+    let focusTimer = 0
+    let midnightTimer = 0
+    const softRefresh = () => {
       if (document.visibilityState !== "visible") return
-      if (sourceRef.current !== "drive") return
-      // Soft wake: renew silently when possible; only escalate if the session is gone.
-      void pullFromDrive({ retrySignIn: !driveTokenFresh() })
+      syncCalendarDay(loadExercises())
+      void refreshFromSourceRef.current(false, sourceRef.current === "drive" ? !driveTokenFresh() : false)
     }
-    document.addEventListener("visibilitychange", onVisible)
-    window.addEventListener("focus", onVisible)
+    const wakeRefresh = () => {
+      if (document.visibilityState !== "visible") return
+      syncCalendarDay(loadExercises())
+      void refreshFromSourceRef.current(false, true)
+    }
+    const onFocus = () => {
+      window.clearTimeout(focusTimer)
+      focusTimer = window.setTimeout(wakeRefresh, 50)
+    }
+    const armMidnight = () => {
+      window.clearTimeout(midnightTimer)
+      const now = new Date()
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime() + 250
+      midnightTimer = window.setTimeout(() => {
+        syncCalendarDay(loadExercises())
+        armMidnight()
+      }, Math.max(1000, nextMidnight))
+    }
+    armMidnight()
+    const timer = window.setInterval(softRefresh, REFRESH_EVERY_MS)
+    document.addEventListener("visibilitychange", wakeRefresh)
+    window.addEventListener("pageshow", wakeRefresh)
+    window.addEventListener("focus", onFocus)
     return () => {
-      document.removeEventListener("visibilitychange", onVisible)
-      window.removeEventListener("focus", onVisible)
+      window.clearInterval(timer)
+      window.clearTimeout(focusTimer)
+      window.clearTimeout(midnightTimer)
+      document.removeEventListener("visibilitychange", wakeRefresh)
+      window.removeEventListener("pageshow", wakeRefresh)
+      window.removeEventListener("focus", onFocus)
     }
   }, [])
 
@@ -556,8 +600,11 @@ export function App() {
             className={["menu-btn icon-btn", refreshing ? "busy" : ""].filter(Boolean).join(" ")}
             aria-label="Refresh"
             aria-busy={refreshing}
-            disabled={refreshing}
-            onClick={() => void refreshFromSource()}
+            aria-disabled={refreshing}
+            onClick={() => {
+              if (refreshingRef.current) return
+              void refreshFromSource(true)
+            }}
           >
             <RefreshIcon />
           </button>
@@ -737,7 +784,7 @@ export function App() {
               </button>
             )}
             {driveBanner.kind === "error" && (
-              <button type="button" className="ghost-btn" onClick={() => void pullFromDrive({ manual: true, retrySignIn: true })}>
+              <button type="button" className="ghost-btn" onClick={() => void refreshFromSource(true)}>
                 Retry
               </button>
             )}
@@ -853,6 +900,8 @@ export function App() {
           </div>
         </div>
       )}
+
+      {refreshing ? <div className="refresh-shield" aria-hidden="true" /> : null}
     </div>
   )
 }
