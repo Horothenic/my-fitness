@@ -81,7 +81,7 @@ button, input, select { font: inherit; color: inherit; }
 .toolbar {
   position: sticky;
   top: 0;
-  z-index: 25;
+  z-index: 5;
   height: calc(52px + var(--toolbar-safe));
   flex: none;
   display: flex;
@@ -97,15 +97,7 @@ button, input, select { font: inherit; color: inherit; }
 .vdiv { width: 1px; height: 20px; background: var(--line); flex: none; }
 .toolbar-date { color: var(--muted); font-size: 13px; }
 .toolbar-date.short { display: none; }
-.toolbar-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-  position: relative;
-  z-index: 1;
-}
+.toolbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
 .menu-btn {
   height: 32px;
@@ -136,16 +128,14 @@ button, input, select { font: inherit; color: inherit; }
   display: block;
 }
 
-.menu-btn.icon-btn.busy {
+.menu-btn.icon-btn.busy,
+.menu-btn.icon-btn.busy:disabled {
+  opacity: 1;
   color: var(--text);
 }
 
 .menu-btn.icon-btn.busy svg {
   animation: refresh-spin 0.8s linear infinite;
-}
-
-.menu-btn.icon-btn[aria-disabled="true"] {
-  cursor: wait;
 }
 
 @keyframes refresh-spin {
@@ -156,14 +146,14 @@ button, input, select { font: inherit; color: inherit; }
   .menu-btn.icon-btn.busy svg { animation: none; }
 }
 
-/* Catch taps while a refresh (manual or auto) is in flight. */
-.refresh-shield {
+/* Blocks taps while a sync is in flight — transparent, above chrome, below modal dialogs. */
+.refresh-lock {
   position: fixed;
   inset: 0;
-  z-index: 55;
-  background: transparent;
-  touch-action: none;
+  z-index: 18;
   cursor: wait;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .segment {

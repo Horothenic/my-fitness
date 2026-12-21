@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { flushSync } from "react-dom"
 import {
   emptyFitnessDocument,
   fitnessDocumentFromState,
@@ -103,8 +102,6 @@ function bootstrapEntries(exercises: Exercise[]): Entry[] {
 }
 
 const REFRESH_EVERY_MS = 15_000
-/** Keep the spin visible long enough that a tap never looks like a no-op. */
-const REFRESH_SPIN_MS = 500
 
 export function App() {
   const [theme, setTheme] = useState<ThemeName>(storedTheme)
@@ -292,9 +289,8 @@ export function App() {
   async function refreshFromSource(manual = true, retrySignIn = manual) {
     if (refreshingRef.current || connectingRef.current) return
     refreshingRef.current = true
-    // Paint the busy state before awaiting so portrait taps always show the spin.
-    flushSync(() => setRefreshing(true))
-    const started = performance.now()
+    setRefreshing(true)
+    const startedAt = performance.now()
     try {
       if (sourceRef.current === "drive") {
         await pullFromDrive({ manual, retrySignIn })
@@ -307,10 +303,10 @@ export function App() {
         syncCalendarDay(nextExercises)
       }
     } finally {
-      if (manual) {
-        const wait = REFRESH_SPIN_MS - (performance.now() - started)
-        if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait))
-      }
+      // Keep the busy state visible long enough that taps feel acknowledged on phones.
+      const minMs = manual ? 480 : 320
+      const wait = Math.max(0, minMs - (performance.now() - startedAt))
+      if (wait > 0) await new Promise<void>((resolve) => window.setTimeout(resolve, wait))
       refreshingRef.current = false
       setRefreshing(false)
     }
@@ -587,7 +583,7 @@ export function App() {
   }
 
   return (
-    <div className="app" data-pane={pane}>
+    <div className="app" data-pane={pane} aria-busy={refreshing || undefined}>
       <header className="toolbar">
         <Logo />
         <span className="name">My Fitness</span>
@@ -600,11 +596,8 @@ export function App() {
             className={["menu-btn icon-btn", refreshing ? "busy" : ""].filter(Boolean).join(" ")}
             aria-label="Refresh"
             aria-busy={refreshing}
-            aria-disabled={refreshing}
-            onClick={() => {
-              if (refreshingRef.current) return
-              void refreshFromSource(true)
-            }}
+            disabled={refreshing}
+            onClick={() => void refreshFromSource(true)}
           >
             <RefreshIcon />
           </button>
@@ -901,7 +894,20 @@ export function App() {
         </div>
       )}
 
-      {refreshing ? <div className="refresh-shield" aria-hidden="true" /> : null}
+      {refreshing && (
+        <div
+          className="refresh-lock"
+          aria-hidden="true"
+          onPointerDown={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+          }}
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+          }}
+        />
+      )}
     </div>
   )
 }
